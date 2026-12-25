@@ -17,11 +17,17 @@ def main():
         if not os.path.exists(args.input):
             print(f"Error: Input file {args.input} not found.")
             sys.exit(1)
+        if not os.path.isfile(args.input):
+            print(f"Error: Input for json mode must be a file: {args.input}")
+            sys.exit(1)
         from src.input_handlers.json_handler import JsonInputHandler
         handler = JsonInputHandler(args.input)
     elif args.mode == 'folder':
         if not os.path.exists(args.input):
             print(f"Error: Input directory {args.input} not found.")
+            sys.exit(1)
+        if not os.path.isdir(args.input):
+            print(f"Error: Input for folder mode must be a directory: {args.input}")
             sys.exit(1)
         from src.input_handlers.folder_handler import FolderInputHandler
         handler = FolderInputHandler(args.input)
