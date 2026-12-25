@@ -1,0 +1,22 @@
+import os
+import subprocess
+import sys
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+class HelpWithoutDependencies(unittest.TestCase):
+    def test_help_prints_usage_and_exits_0_with_only_stdlib(self):
+        # -S keeps site-packages out, so this fails if main.py imports boto3 or DeepFace at load time.
+        result = subprocess.run(
+            [sys.executable, "-S", "main.py", "--help"],
+            cwd=ROOT, capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for flag in ("--mode", "--input", "--output"):
+            self.assertIn(flag, result.stdout)
+
+
+if __name__ == "__main__":
+    unittest.main()
