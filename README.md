@@ -1,6 +1,10 @@
-# Face Verification System
+# Facematch
 
-A face verification pipeline that compares faces across various document formats including images, PDFs, and Excel files. The system extracts faces from primary documents and verifies them against faces in comparison documents.
+Compare faces in photos, PDF pages and images embedded in Excel workbooks. Facematch uses DeepFace to compare each role's reference documents with its comparison files.
+
+[Start with a small issue](https://github.com/modelpath-dev/Facematch/issues?q=is%3Aissue%20is%3Aopen%20no%3Aassignee%20label%3A%22good%20first%20issue%22) or [run the folder tests](CONTRIBUTING.md) without a model or photos.
+
+Use only documents you are authorized to process. Keep inputs, extracted images and reports private. The similarity score is a model estimate and does not establish identity.
 
 ## Technologies Used
 
@@ -45,32 +49,24 @@ The system follows a modular architecture with the following components:
 
 ### Prerequisites
 
-- Python 3.7+
+- Python 3.11 for the contributor tests
 - pip package manager
+- Poppler for PDF conversion with `pdf2image`
 
 ### Installation Steps
 
 1. Clone the repository:
 
    ```bash
-   git clone <repository-url>
-   cd face-verification-system
+   git clone https://github.com/modelpath-dev/Facematch.git
+   cd Facematch
    ```
 2. Install required packages:
 
    ```bash
    pip install -r requirements.txt
    ```
-3. Set up environment variables:
-   Create a `.env` file in the project root with necessary credentials:
-
-   ```
-   # AWS Credentials (if using S3)
-   AWS_ACCESS_KEY_ID=your_access_key
-   AWS_SECRET_ACCESS_KEY=your_secret_key
-
-   # Other service configurations as needed
-   ```
+3. For JSON mode, configure AWS credentials for read access to the S3 objects. Folder mode uses local documents. Keep credentials outside version control.
 
 ### Running the System
 
@@ -84,31 +80,44 @@ python main.py --mode json --input path/to/input.json --output path/to/output.js
 
 #### Mode 2: Folder Input
 
-Automatically process all documents in a folder structure:
+Each role has a `primary` folder for reference documents and a `compare_with` folder for files to check. A local input directory might look like this.
+
+```text
+documents/
+  applicant/
+    primary/id.pdf
+    compare_with/photo.jpg
+  co-applicant/
+    primary/record.xlsx
+    compare_with/photo.png
+```
 
 ```bash
-python main.py --mode folder --input path/to/documents/folder --output path/to/output.json
+python main.py --mode folder --input documents --output output.json
 ```
 
 ### JSON Input Format
 
-When using JSON mode, the input file should follow this structure:
+JSON mode downloads S3 objects into a `dataset` directory beside the input file. Replace the example paths with your own. The `comparison_matrix` maps each role to the document classes to compare.
 
 ```json
 {
+  "comparison_matrix": [
+    {"role": "Applicant", "primary": "id", "compare_with": ["selfie"]}
+  ],
   "applicants": [
     {
-      "role": "applicant",
-      "primary_documents": [
+      "key": "applicant",
+      "documents": [
         {
-          "file_path": "path/to/id_document.jpg",
-          "doc_class": "id"
-        }
-      ],
-      "comparison_documents": [
+          "file_path": "s3://example-bucket/id_document.jpg",
+          "document_class": "id",
+          "original_filename": "id_document.jpg"
+        },
         {
-          "file_path": "path/to/selfie.jpg",
-          "doc_class": "selfie"
+          "file_path": "s3://example-bucket/selfie.jpg",
+          "document_class": "selfie",
+          "original_filename": "selfie.jpg"
         }
       ]
     }
