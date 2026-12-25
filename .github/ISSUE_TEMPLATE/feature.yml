@@ -1,0 +1,19 @@
+name: Feature request
+description: Propose a change with a small example.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: usecase
+    attributes:
+      label: What are you trying to do?
+      description: Tell us where the current workflow gets in the way.
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: What should change?
+      description: Use empty files, invented names and synthetic fixtures. Omit real faces, IDs, embeddings, storage paths, S3 URLs and credentials.
+      placeholder: Show a made-up input layout and the report you would expect.
+    validations:
+      required: true
