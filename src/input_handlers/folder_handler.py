@@ -18,6 +18,8 @@ class FolderInputHandler(BaseInputHandler):
             return
 
         for role_name in os.listdir(self.root_dir):
+            if role_name.startswith('.'):
+                continue
             role_path = os.path.join(self.root_dir, role_name)
             if not os.path.isdir(role_path):
                 continue
@@ -35,6 +37,8 @@ class FolderInputHandler(BaseInputHandler):
             # Process Primary Docs
             if os.path.exists(primary_dir):
                 for fname in os.listdir(primary_dir):
+                    if fname.startswith('.'):
+                        continue
                     fpath = os.path.join(primary_dir, fname)
                     if os.path.isfile(fpath):
                         applicant.primary_docs.append(Document(
@@ -46,6 +50,8 @@ class FolderInputHandler(BaseInputHandler):
             # Process Comparison Docs
             if os.path.exists(compare_dir):
                 for fname in os.listdir(compare_dir):
+                    if fname.startswith('.'):
+                        continue
                     fpath = os.path.join(compare_dir, fname)
                     if os.path.isfile(fpath):
                         applicant.comparison_docs.append(Document(
