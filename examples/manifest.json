@@ -1,0 +1,22 @@
+{
+  "comparison_matrix": [
+    {"role": "Applicant", "primary": "id", "compare_with": ["selfie"]}
+  ],
+  "applicants": [
+    {
+      "key": "applicant",
+      "documents": [
+        {
+          "file_path": "s3://example-bucket/demo/id.jpg",
+          "document_class": "id",
+          "original_filename": "id.jpg"
+        },
+        {
+          "file_path": "s3://example-bucket/demo/selfie.jpg",
+          "document_class": "selfie",
+          "original_filename": "selfie.jpg"
+        }
+      ]
+    }
+  ]
+}
