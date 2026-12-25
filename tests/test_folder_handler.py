@@ -41,3 +41,23 @@ class FolderInputTest(unittest.TestCase):
             applicant = people["applicant"]
             self.assertEqual([d.original_filename for d in applicant.primary_docs], ["scan.jpg"])
             self.assertEqual([d.original_filename for d in applicant.comparison_docs], ["photo.PNG"])
+
+    def test_file_in_place_of_document_folder_is_treated_as_missing(self):
+        for invalid, valid in (("primary", "compare_with"), ("compare_with", "primary")):
+            with self.subTest(invalid=invalid), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                role = root / "applicant"
+                (role / valid).mkdir(parents=True)
+                (role / invalid).touch()
+                (role / valid / "scan.jpg").touch()
+                other = root / "co-applicant" / "primary"
+                other.mkdir(parents=True)
+                (other / "record.pdf").touch()
+
+                people = {a.role: a for a in FolderInputHandler(tmp).get_applicants()}
+                applicant = people["applicant"]
+                primary = ["scan.jpg"] if valid == "primary" else []
+                comparison = ["scan.jpg"] if valid == "compare_with" else []
+                self.assertEqual([d.original_filename for d in applicant.primary_docs], primary)
+                self.assertEqual([d.original_filename for d in applicant.comparison_docs], comparison)
+                self.assertEqual(people["co-applicant"].primary_docs[0].original_filename, "record.pdf")
