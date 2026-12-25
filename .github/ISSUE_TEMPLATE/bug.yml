@@ -1,0 +1,30 @@
+name: Bug report
+description: Reproduce a problem with the CLI, document handling or a report.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use empty files, invented names and synthetic fixtures. Omit real faces, IDs, embeddings, storage paths, S3 URLs and credentials.
+        [Report security concerns privately](https://github.com/modelpath-dev/Facematch/security/advisories/new).
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we reproduce this?
+      description: Which mode and document format did you use? Include a made-up folder tree or a minimal redacted manifest.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened and what did you expect?
+      description: Share a short, sanitized error or output if it helps.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Include the operating system, Python version and commit or branch.
+    validations:
+      required: true

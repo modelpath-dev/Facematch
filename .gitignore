@@ -3,3 +3,12 @@ __pycache__/
 *.pyc
 input2
 input.json
+
+# Local data and generated files
+.venv/
+dataset/
+documents/
+output.json
+*.env
+.env.*
+.DS_Store
