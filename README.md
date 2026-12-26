@@ -4,7 +4,7 @@
 
 [Try the demo](#try-the-demo) · [Install](#install) · [Find a first issue](https://github.com/modelpath-dev/Facematch/issues?q=is%3Aissue%20is%3Aopen%20no%3Aassignee%20label%3A%22good%20first%20issue%22) · [Contribute](CONTRIBUTING.md) · [Discussions](https://github.com/modelpath-dev/Facematch/discussions)
 
-**Compare faces across photos, PDF pages and images embedded in Excel workbooks.** Give the Python CLI a folder or an S3 manifest. It keeps each person's reference files together and writes one JSON report with a result for each comparison document.
+**Compare faces across photos, PDF pages, and images embedded in Excel workbooks.** Give the Python CLI a folder or an S3 manifest. It keeps each person's reference files together and writes one JSON report with a result for each comparison document.
 
 ![Facematch groups id.pdf and photo.jpg for the applicant, and record.xlsx and scan.png for the co-applicant. Comparisons stay within each row.](docs/document-pairs.png)
 
