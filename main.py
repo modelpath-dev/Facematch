@@ -10,6 +10,8 @@ def main():
     parser.add_argument('--output', default='output.json', help="Path to output JSON file")
     
     args = parser.parse_args()
+    if os.path.isdir(args.output):
+        parser.error("--output must be a file, not a directory")
     
     # 1. Initialize Input Handler
     handler = None

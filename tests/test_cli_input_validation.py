@@ -30,6 +30,17 @@ class InputValidationTest(unittest.TestCase):
         self.assertNotIn("Traceback", result.stdout)
         self.assertIn("file", (result.stdout + result.stderr).lower())
 
+    def test_output_must_be_a_file_in_both_modes(self):
+        for mode, source in (("folder", "tests"), ("json", "examples/manifest.json")):
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as output:
+                result = self._run("--mode", mode, "--input", source, "--output", output)
+                message = result.stdout + result.stderr
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("--output", message)
+                self.assertIn("file", message.lower())
+                self.assertNotIn("Traceback", message)
+                self.assertEqual(os.listdir(output), [])
+
     def test_missing_paths_still_report_not_found(self):
         missing_file = self._run("--mode", "json", "--input", "nope.json")
         self.assertNotEqual(missing_file.returncode, 0)
