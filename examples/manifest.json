@@ -1,6 +1,7 @@
 {
   "comparison_matrix": [
-    {"role": "Applicant", "primary": "id", "compare_with": ["selfie"]}
+    {"role": "Applicant", "primary": "id", "compare_with": ["selfie"]},
+    {"role": "CoApplicant", "primary": "id", "compare_with": ["selfie"]}
   ],
   "applicants": [
     {
@@ -15,6 +16,21 @@
           "file_path": "s3://example-bucket/demo/selfie.jpg",
           "document_class": "selfie",
           "original_filename": "selfie.jpg"
+        }
+      ]
+    },
+    {
+      "key": "co-applicant",
+      "documents": [
+        {
+          "file_path": "s3://example-bucket/demo/co-applicant-id.jpg",
+          "document_class": "id",
+          "original_filename": "co-applicant-id.jpg"
+        },
+        {
+          "file_path": "s3://example-bucket/demo/co-applicant-selfie.jpg",
+          "document_class": "selfie",
+          "original_filename": "co-applicant-selfie.jpg"
         }
       ]
     }
