@@ -1,0 +1,76 @@
+import io
+import json
+import sys
+import tempfile
+import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from pathlib import Path
+from unittest.mock import Mock, patch
+
+from main import main
+
+
+class ProcessingTest(unittest.TestCase):
+    def setUp(self):
+        self.folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.output = self.folder / "result.json"
+        self.engine = Mock()
+        self.stdout, self.stderr = io.StringIO(), io.StringIO()
+        self.enterContext(redirect_stdout(self.stdout))
+        self.enterContext(redirect_stderr(self.stderr))
+        self.enterContext(patch.dict(sys.modules, {
+            "src.core.engine": Mock(VerificationEngine=lambda: self.engine),
+        }))
+        self.enterContext(patch.object(sys, "argv", [
+            "main.py", "--mode", "folder", "--input", str(self.folder),
+            "--output", str(self.output),
+        ]))
+        self.add_role("applicant")
+
+    def add_role(self, role):
+        primary = self.folder / role / "primary"
+        primary.mkdir(parents=True)
+        (primary / "sample.jpg").touch()
+
+    def assert_processing_fails(self):
+        with self.assertRaises(SystemExit) as stopped:
+            main()
+        self.assertTrue(stopped.exception.code)
+        self.assertIn("demo failure", self.stderr.getvalue())
+        self.assertNotIn("demo failure", self.stdout.getvalue())
+        self.assertNotIn("Traceback", self.stderr.getvalue())
+        self.assertNotIn("Processing complete", self.stdout.getvalue())
+        self.engine.cleanup.assert_called_once_with()
+
+    def test_failure_does_not_create_report(self):
+        self.engine.process_applicant.side_effect = RuntimeError("demo failure")
+        self.assert_processing_fails()
+        self.assertFalse(self.output.exists())
+
+    def test_failure_after_one_result_preserves_previous_report(self):
+        self.add_role("co-applicant1")
+        self.add_role("co-applicant2")
+        previous = b'{"previous": true}\n'
+        self.output.write_bytes(previous)
+        self.engine.process_applicant.side_effect = [
+            {"role": "applicant"}, RuntimeError("demo failure"),
+        ]
+        self.assert_processing_fails()
+        self.assertEqual(self.engine.process_applicant.call_count, 2)
+        self.assertEqual(self.output.read_bytes(), previous)
+
+    def test_completed_run_keeps_document_results(self):
+        self.add_role("co-applicant1")
+        comparisons = [{"details": "Comparison failed (unknown error)"}]
+        self.engine.process_applicant.side_effect = lambda person: {
+            "role": person.role, "comparisons": comparisons,
+        }
+        main()
+        self.assertEqual(json.loads(self.output.read_text()), {
+            "status": "success",
+            "applicant": {"role": "applicant", "comparisons": comparisons},
+            "co_applicants": [{"role": "co-applicant1", "comparisons": comparisons}],
+        })
+        self.assertIn("Processing complete", self.stdout.getvalue())
+        self.assertEqual(self.stderr.getvalue(), "")
+        self.engine.cleanup.assert_called_once_with()
