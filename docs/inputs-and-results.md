@@ -59,6 +59,7 @@ The [analyzer](../src/face_engine/analyzer.py) compares cosine distance with a d
 | No comparison rows | Check `compare_with/`, document class names and any skipped downloads. |
 | No reference face | Verify the page is legible and the referenced files were extracted. The default minimum face size is 30 pixels. |
 | Missing PDF pages | Check that Poppler is installed and `pdftoppm` is on the path. |
-| Fewer results than expected | Read the terminal output. A top-level `success` can accompany an incomplete run. Check each role and document before relying on the result. |
+| Critical error during processing | Check stderr. The CLI exits nonzero without writing a report or changing an existing one. |
+| Fewer results than expected in a successful report | Check each role and document for skipped inputs or comparison failures. |
 
 Keep working files and reports private. [Storage and cleanup](../SECURITY.md).

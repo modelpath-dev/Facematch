@@ -45,9 +45,8 @@ def main():
             applicant_result = engine.process_applicant(applicant)
             results.append(applicant_result)
     except Exception as e:
-        print(f"Critical Error during processing: {e}")
-        import traceback
-        traceback.print_exc()
+        print(f"Critical Error during processing: {e}", file=sys.stderr)
+        sys.exit(1)
     finally:
         # Cleanup temporary files
         engine.cleanup()
