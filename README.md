@@ -1,6 +1,6 @@
 # Facematch
 
-[![Contributor checks](https://github.com/modelpath-dev/Facematch/actions/workflows/contributor-checks.yml/badge.svg?branch=main)](https://github.com/modelpath-dev/Facematch/actions/workflows/contributor-checks.yml) [![MIT license](https://img.shields.io/badge/license-MIT-287958)](LICENSE) [![Good first issues](https://img.shields.io/github/issues/modelpath-dev/Facematch/good%20first%20issue?label=good%20first%20issues&color=6753c4)](https://github.com/modelpath-dev/Facematch/issues?q=is%3Aissue%20is%3Aopen%20no%3Aassignee%20label%3A%22good%20first%20issue%22)
+[![Contributor checks](https://github.com/modelpath-dev/Facematch/actions/workflows/contributor-checks.yml/badge.svg?branch=main)](https://github.com/modelpath-dev/Facematch/actions/workflows/contributor-checks.yml) [![MIT license](https://img.shields.io/badge/license-MIT-287958)](LICENSE) [![Good first issues](https://img.shields.io/github/issues/modelpath-dev/Facematch/good%20first%20issue?label=good%20first%20issues&color=6753c4)](https://github.com/modelpath-dev/Facematch/issues?q=is%3Aissue%20is%3Aopen%20no%3Aassignee%20label%3A%22good%20first%20issue%22) [![GitHub stars for Facematch](https://img.shields.io/github/stars/modelpath-dev/Facematch?style=social)](https://github.com/modelpath-dev/Facematch)
 
 [Try the demo](#try-the-demo) · [Install](#install) · [Find a first issue](https://github.com/modelpath-dev/Facematch/issues?q=is%3Aissue%20is%3Aopen%20no%3Aassignee%20label%3A%22good%20first%20issue%22) · [Contribute](CONTRIBUTING.md) · [Discussions](https://github.com/modelpath-dev/Facematch/discussions)
 
@@ -24,6 +24,8 @@ co-applicant: record.xlsx -> scan.png
 ```
 
 The [example](examples/folder_demo.py) creates empty files in a temporary directory, runs the real folder reader and removes the directory on exit. It skips a hidden metadata file. No faces are processed. [See how one folder name changes the result](https://github.com/modelpath-dev/Facematch/discussions/6).
+
+> ⭐ **Found this project useful?** [Star Facematch on GitHub](https://github.com/modelpath-dev/Facematch) to help more developers discover it.
 
 ## Install
 

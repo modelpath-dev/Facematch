@@ -4,6 +4,8 @@
 
 You can run the Python tests on a CPU with only Python 3.11. You won't need photos, AWS credentials or DeepFace.
 
+If you’ve found Facematch useful, you can also [star the repository](https://github.com/modelpath-dev/Facematch) to help others find it.
+
 ## Pick a task
 
 Read the issue and the most recent comments. Leave a short note describing what you plan to check. If someone already has a fix in progress, offer a test case or pick another issue.
