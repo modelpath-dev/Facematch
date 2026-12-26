@@ -3,6 +3,11 @@ from typing import Generator
 from src.input_handlers.base_handler import BaseInputHandler
 from src.core.data_structures import Applicant, Document
 
+
+def _is_excel_owner_file(name: str) -> bool:
+    return name.startswith('~$') and name.lower().endswith(('.xlsx', '.xlsm'))
+
+
 class FolderInputHandler(BaseInputHandler):
     def __init__(self, root_dir: str):
         self.root_dir = root_dir
@@ -37,7 +42,7 @@ class FolderInputHandler(BaseInputHandler):
             # Process Primary Docs
             if os.path.isdir(primary_dir):
                 for fname in os.listdir(primary_dir):
-                    if fname.startswith('.'):
+                    if fname.startswith('.') or _is_excel_owner_file(fname):
                         continue
                     fpath = os.path.join(primary_dir, fname)
                     if os.path.isfile(fpath):
@@ -50,7 +55,7 @@ class FolderInputHandler(BaseInputHandler):
             # Process Comparison Docs
             if os.path.isdir(compare_dir):
                 for fname in os.listdir(compare_dir):
-                    if fname.startswith('.'):
+                    if fname.startswith('.') or _is_excel_owner_file(fname):
                         continue
                     fpath = os.path.join(compare_dir, fname)
                     if os.path.isfile(fpath):
