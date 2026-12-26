@@ -35,7 +35,7 @@ class FolderInputHandler(BaseInputHandler):
             compare_dir = os.path.join(role_path, 'compare_with')
 
             # Process Primary Docs
-            if os.path.exists(primary_dir):
+            if os.path.isdir(primary_dir):
                 for fname in os.listdir(primary_dir):
                     if fname.startswith('.'):
                         continue
@@ -48,7 +48,7 @@ class FolderInputHandler(BaseInputHandler):
                         ))
 
             # Process Comparison Docs
-            if os.path.exists(compare_dir):
+            if os.path.isdir(compare_dir):
                 for fname in os.listdir(compare_dir):
                     if fname.startswith('.'):
                         continue
