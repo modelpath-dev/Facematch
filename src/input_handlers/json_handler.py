@@ -42,6 +42,9 @@ class JsonInputHandler(BaseInputHandler):
         bucket = parsed.netloc
         key = parsed.path.lstrip('/')
         filename = os.path.basename(key)
+        if not filename:
+            print(f"Skipping {s3_url}: no filename in S3 path.")
+            return None
         
         # Create organized folder structure
         role_folder = role.lower().replace(' ', '-')
