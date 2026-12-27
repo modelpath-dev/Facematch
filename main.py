@@ -77,7 +77,15 @@ def main():
             applicant_results.append(result)
         elif 'applicant' in role and role != 'applicant':  # co-applicant, coapplicant1, etc.
             co_applicant_results.append(result)
-    
+
+    if not applicant_results and not co_applicant_results:
+        print(
+            f'Error: No applicant or co-applicant roles found in {args.input}. '
+            'Check that folder or role names use "applicant" or "co-applicant".',
+            file=sys.stderr,
+        )
+        sys.exit(1)
+
     output_data = {
         'status': 'success',
         'applicant': applicant_results[0] if applicant_results else None,

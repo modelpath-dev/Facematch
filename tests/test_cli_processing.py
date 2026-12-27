@@ -182,3 +182,66 @@ class ProcessingTest(unittest.TestCase):
         self.assertEqual(self.output.read_bytes(), previous)
         self.engine.process_applicant.assert_not_called()
         self.engine.cleanup.assert_called_once_with()
+
+    def use_unrecognized_role(self):
+        (self.folder / "applicant").rename(self.folder / "customer")
+        self.engine.process_applicant.side_effect = lambda person: {
+            "role": person.role, "comparisons": [],
+        }
+
+    def test_unrecognized_role_folder_does_not_create_report(self):
+        self.use_unrecognized_role()
+        with self.assertRaises(SystemExit) as stopped:
+            main()
+        self.assertTrue(stopped.exception.code)
+        error = self.stderr.getvalue()
+        self.assertIn("applicant", error)
+        self.assertIn("co-applicant", error)
+        self.assertNotIn("Traceback", error)
+        self.assertNotIn("Processing complete", self.stdout.getvalue())
+        self.assertFalse(self.output.exists())
+        self.assertEqual(self.engine.process_applicant.call_count, 1)
+        self.engine.cleanup.assert_called_once_with()
+
+    def test_unrecognized_role_folder_preserves_previous_report(self):
+        self.use_unrecognized_role()
+        previous = b'{"previous": true}\n'
+        self.output.write_bytes(previous)
+        with self.assertRaises(SystemExit) as stopped:
+            main()
+        self.assertTrue(stopped.exception.code)
+        self.assertIn("co-applicant", self.stderr.getvalue())
+        self.assertNotIn("Traceback", self.stderr.getvalue())
+        self.assertNotIn("Processing complete", self.stdout.getvalue())
+        self.assertEqual(self.output.read_bytes(), previous)
+        self.engine.cleanup.assert_called_once_with()
+
+    def test_unrecognized_folder_alongside_applicant_keeps_report(self):
+        self.add_role("customer")
+        self.engine.process_applicant.side_effect = lambda person: {
+            "role": person.role, "comparisons": [],
+        }
+        main()
+        self.assertEqual(json.loads(self.output.read_text()), {
+            "status": "success",
+            "applicant": {"role": "applicant", "comparisons": []},
+            "co_applicants": [],
+        })
+        self.assertIn("Processing complete", self.stdout.getvalue())
+        self.assertEqual(self.stderr.getvalue(), "")
+        self.engine.cleanup.assert_called_once_with()
+
+    def test_co_applicant_folder_alone_keeps_report(self):
+        (self.folder / "applicant").rename(self.folder / "co-applicant")
+        self.engine.process_applicant.side_effect = lambda person: {
+            "role": person.role, "comparisons": [],
+        }
+        main()
+        self.assertEqual(json.loads(self.output.read_text()), {
+            "status": "success",
+            "applicant": None,
+            "co_applicants": [{"role": "co-applicant", "comparisons": []}],
+        })
+        self.assertIn("Processing complete", self.stdout.getvalue())
+        self.assertEqual(self.stderr.getvalue(), "")
+        self.engine.cleanup.assert_called_once_with()
