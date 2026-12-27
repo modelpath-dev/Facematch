@@ -55,6 +55,7 @@ The [analyzer](../src/face_engine/analyzer.py) compares cosine distance with a d
 
 | Symptom | Check |
 | --- | --- |
+| `Error: No applicants found in documents. Check your role folders.` | The folder passed to `--input` has no role folders in it, so there is nobody to process and no report is written. This is what an empty folder produces. Create `documents/applicant/primary/` and `documents/applicant/compare_with/`, put synthetic test files in them, then run `python main.py --mode folder --input documents --output output.json` from the Python 3.11 environment in the README. Remove private paths and credentials from any log you share. |
 | The report has no applicant | Confirm the role directory is named `applicant` or check the exact matrix role for JSON input. |
 | No comparison rows | Check `compare_with/`, document class names and any skipped downloads. |
 | No reference face | Verify the page is legible and the referenced files were extracted. The default minimum face size is 30 pixels. |
