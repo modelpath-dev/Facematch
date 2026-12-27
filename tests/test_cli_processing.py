@@ -74,3 +74,37 @@ class ProcessingTest(unittest.TestCase):
         self.assertIn("Processing complete", self.stdout.getvalue())
         self.assertEqual(self.stderr.getvalue(), "")
         self.engine.cleanup.assert_called_once_with()
+
+    def test_empty_folder_does_not_create_report(self):
+        empty = self.folder / "empty"
+        empty.mkdir()
+        with patch.object(sys, "argv", [
+            "main.py", "--mode", "folder", "--input", str(empty),
+            "--output", str(self.output),
+        ]):
+            with self.assertRaises(SystemExit) as stopped:
+                main()
+        self.assertTrue(stopped.exception.code)
+        self.assertIn("role folders", self.stderr.getvalue())
+        self.assertNotIn("Processing complete", self.stdout.getvalue())
+        self.assertFalse(self.output.exists())
+        self.engine.process_applicant.assert_not_called()
+        self.engine.cleanup.assert_called_once_with()
+
+    def test_empty_folder_preserves_previous_report(self):
+        empty = self.folder / "empty"
+        empty.mkdir()
+        previous = b'{"previous": true}\n'
+        self.output.write_bytes(previous)
+        with patch.object(sys, "argv", [
+            "main.py", "--mode", "folder", "--input", str(empty),
+            "--output", str(self.output),
+        ]):
+            with self.assertRaises(SystemExit) as stopped:
+                main()
+        self.assertTrue(stopped.exception.code)
+        self.assertIn("role folders", self.stderr.getvalue())
+        self.assertNotIn("Processing complete", self.stdout.getvalue())
+        self.assertEqual(self.output.read_bytes(), previous)
+        self.engine.process_applicant.assert_not_called()
+        self.engine.cleanup.assert_called_once_with()

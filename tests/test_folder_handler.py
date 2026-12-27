@@ -42,6 +42,19 @@ class FolderInputTest(unittest.TestCase):
             self.assertEqual([d.original_filename for d in applicant.primary_docs], ["scan.jpg"])
             self.assertEqual([d.original_filename for d in applicant.comparison_docs], ["photo.PNG"])
 
+    def test_excel_owner_files_are_skipped_in_both_document_folders(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            keep = ["case.xlsx", "book.XLSM", "~draft.jpg", "~$notes.pdf"]
+            for folder in ("primary", "compare_with"):
+                directory = Path(tmp) / "applicant" / folder
+                directory.mkdir(parents=True)
+                for name in keep + ["~$case.xlsx", "~$book.XLSM"]:
+                    (directory / name).touch()
+
+            applicant, = FolderInputHandler(tmp).get_applicants()
+            self.assertCountEqual([d.original_filename for d in applicant.primary_docs], keep)
+            self.assertCountEqual([d.original_filename for d in applicant.comparison_docs], keep)
+
     def test_file_in_place_of_document_folder_is_treated_as_missing(self):
         for invalid, valid in (("primary", "compare_with"), ("compare_with", "primary")):
             with self.subTest(invalid=invalid), tempfile.TemporaryDirectory() as tmp:

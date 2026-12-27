@@ -10,6 +10,8 @@ def main():
     parser.add_argument('--output', default='output.json', help="Path to output JSON file")
     
     args = parser.parse_args()
+    if os.path.isdir(args.output):
+        parser.error("--output must be a file, not a directory")
     
     # 1. Initialize Input Handler
     handler = None
@@ -20,6 +22,8 @@ def main():
         if not os.path.isfile(args.input):
             print(f"Error: Input for json mode must be a file: {args.input}")
             sys.exit(1)
+        if os.path.exists(args.output) and os.path.samefile(args.input, args.output):
+            parser.error("--input and --output are the same file, choose a different --output")
         from src.input_handlers.json_handler import JsonInputHandler
         handler = JsonInputHandler(args.input)
     elif args.mode == 'folder':
@@ -50,7 +54,14 @@ def main():
     finally:
         # Cleanup temporary files
         engine.cleanup()
-    
+
+    if args.mode == 'folder' and not results:
+        print(
+            f"Error: No applicants found in {args.input}. Check your role folders.",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+
     # 4. Output - Organize by role
     applicant_results = []
     co_applicant_results = []
