@@ -38,6 +38,8 @@ class ComparisonProcessingErrorTest(unittest.TestCase):
                 del core.engine
 
         self.addCleanup(restore)
+        if had_attr:
+            del core.engine
         self.make_engine()
         self.assertNotIn("src.core.engine", sys.modules)
         self.assertFalse(hasattr(core, "engine"))
