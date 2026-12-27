@@ -12,6 +12,11 @@ def main():
     args = parser.parse_args()
     if os.path.isdir(args.output):
         parser.error("--output must be a file, not a directory")
+    output_parent = os.path.dirname(args.output) or os.curdir
+    if not os.path.exists(output_parent):
+        parser.error(f"--output directory does not exist: {output_parent}")
+    if not os.path.isdir(output_parent):
+        parser.error(f"--output parent is not a directory: {output_parent}")
     
     # 1. Initialize Input Handler
     handler = None

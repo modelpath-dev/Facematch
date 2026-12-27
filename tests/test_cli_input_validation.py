@@ -73,6 +73,48 @@ class InputValidationTest(unittest.TestCase):
                     result = self._json_case(folder, output)
                     self.assertNotIn("--input and --output", result.stdout + result.stderr)
 
+    def test_missing_output_parent_is_rejected_in_both_modes(self):
+        for mode, source in (("folder", "tests"), ("json", "examples/manifest.json")):
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as folder:
+                parent = os.path.join(folder, "missing")
+                output = os.path.join(parent, "report.json")
+                result = self._run("--mode", mode, "--input", source, "--output", output)
+                message = result.stdout + result.stderr
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("--output", message)
+                self.assertIn("directory", message.lower())
+                self.assertNotIn("Traceback", message)
+                self.assertNotIn("ModuleNotFoundError", message)
+                self.assertFalse(os.path.exists(parent))
+
+    def test_output_parent_must_be_a_directory(self):
+        for mode, source in (("folder", "tests"), ("json", "examples/manifest.json")):
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as folder:
+                parent = os.path.join(folder, "notes.txt")
+                with open(parent, "w") as f:
+                    f.write("keep")
+                output = os.path.join(parent, "report.json")
+                result = self._run("--mode", mode, "--input", source, "--output", output)
+                message = result.stdout + result.stderr
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("--output", message)
+                self.assertIn("directory", message.lower())
+                self.assertNotIn("Traceback", message)
+                self.assertNotIn("ModuleNotFoundError", message)
+                self.assertEqual(os.listdir(folder), ["notes.txt"])
+                with open(parent) as f:
+                    self.assertEqual(f.read(), "keep")
+
+    def test_valid_output_paths_pass_path_validation(self):
+        result = self._run("--mode", "folder", "--input", "tests", "--output", "output.json")
+        self.assertNotIn("--output", result.stdout + result.stderr)
+
+        with tempfile.TemporaryDirectory() as folder:
+            output = os.path.join(folder, "new.json")
+            result = self._run("--mode", "folder", "--input", "tests", "--output", output)
+            self.assertNotIn("--output", result.stdout + result.stderr)
+            self.assertFalse(os.path.exists(output))
+
     def test_missing_paths_still_report_not_found(self):
         missing_file = self._run("--mode", "json", "--input", "nope.json")
         self.assertNotEqual(missing_file.returncode, 0)
