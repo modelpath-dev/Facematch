@@ -43,9 +43,9 @@ Check `details` and the face counts before you use a score. A missing face can a
 
 Look at `details` first:
 
-- `No human faces detected` means no face was found in the comparison document. Check `faces_found`, which will be `0`.
+- `No human faces detected` means no faces were returned for the comparison document. Check `faces_found`, which will be `0`, and also check that the file could be read, as an unreadable file can end up with this same message.
 - `No primary face available for comparison` means the reference side had no face to compare against. Check `primary_faces_detected` for the role.
-- `Comparison failed (unknown error)` or a message starting `Error processing document:` means something went wrong while processing, rather than a face simply being absent.
+- `Comparison failed (unknown error)` means something went wrong while processing, rather than a face simply being absent.
 - `Comparison complete` means the comparison ran. Only then does `is_match: false` mean the best pair did not pass the configured threshold.
 
 In the missing face and failure cases, `is_match` is `false` and `confidence` is `0.0`, so the score alone cannot tell them apart.
