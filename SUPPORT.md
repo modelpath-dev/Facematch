@@ -1,38 +1,28 @@
 # Support
 
-Facematch is maintained by volunteers. GitHub issues are the best place for reproducible bugs, documentation questions and feature requests.
+Thanks for using Facematch. If you need help, please check the documentation first and use empty files or synthetic fixtures when describing a problem.
 
 ## Before opening an issue
 
-1. Check the [README](README.md) and [inputs and results guide](docs/inputs-and-results.md).
-2. Try the folder demo, which needs no documents or faces:
+1. Read the setup and usage sections in `README.md`, the guides in the `docs` folder, and the [troubleshooting table](docs/inputs-and-results.md#troubleshooting) in the input guide.
+2. Confirm that Python 3.11 or newer is installed, following the setup in the README, and that dependencies were installed in a virtual environment.
+3. If PDF input fails, check that Poppler is installed and available on your `PATH`.
+4. Run the demo with `python3 -S -m examples.folder_demo`. It creates temporary empty files, so there is no demo folder to browse. If the demo works, compare your input folders, manifest and file formats with the demo.
+5. Search the existing issues to see whether the problem has already been reported.
 
-   ```sh
-   python3 -S -m examples.folder_demo
-   ```
+## Opening an issue
 
-3. Search existing issues for the same message or behaviour.
-
-## What to include
-
-A useful report includes:
+Please include:
 
 - The Facematch version or commit you ran.
-- Your operating system and Python version.
-- Whether the input was a local folder, a JSON manifest or S3 objects.
-- The command you ran, with private paths and credentials removed.
-- The complete error message or sanitised output, with secrets removed.
-- The smallest synthetic fixture or input description that reproduces the problem.
-- What you expected and what happened instead.
+- A short summary of the problem and what you expected to happen.
+- Steps to reproduce it, using empty files or synthetic fixtures only.
+- The exact command you ran, with private paths, bucket names and credentials removed.
+- Your operating system, Python version, and whether you used local folders or an S3 manifest.
+- Relevant error messages or log output, with secrets and personal data removed.
 
-Do not attach real identity documents, face photographs, access tokens, signed URLs or other private material. Use synthetic fixtures and invented filenames.
+Please do not upload real identity documents, private photos, biometric data or other sensitive files to a public issue. Use empty files or synthetic fixtures only in public reports.
 
 ## Security problems
 
-Please do not open a public issue for a vulnerability. Use GitHub's “Private vulnerability reporting” feature for this repository, as described in [SECURITY.md](SECURITY.md). If that option is unavailable, open an issue asking for a private contact route, without including exploit details or private data.
-
-## Pull requests
-
-Read [CONTRIBUTING.md](CONTRIBUTING.md) before contributing. Open pull requests against `stage`, not `main`.
-
-Support is best effort. There is no service level agreement, and maintainers may close reports that cannot be reproduced without private material.
+Do not report security vulnerabilities in a public issue. Follow the guidance in `SECURITY.md` instead.
