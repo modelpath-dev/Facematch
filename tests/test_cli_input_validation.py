@@ -41,6 +41,38 @@ class InputValidationTest(unittest.TestCase):
                 self.assertNotIn("Traceback", message)
                 self.assertEqual(os.listdir(output), [])
 
+    def _json_case(self, folder, output):
+        manifest = os.path.join(folder, "case.json")
+        content = b'{"applicants": [], "comparison_matrix": []}'
+        with open(manifest, "wb") as f:
+            f.write(content)
+        result = self._run("--mode", "json", "--input", manifest, "--output", output)
+        with open(manifest, "rb") as f:
+            self.assertEqual(f.read(), content)
+        return result
+
+    def test_json_mode_rejects_output_that_is_the_input(self):
+        with tempfile.TemporaryDirectory() as folder:
+            same = os.path.join(folder, "case.json")
+            respelled = os.path.join(folder, "..", os.path.basename(folder), "case.json")
+            for output in (same, respelled, os.path.relpath(same, ROOT)):
+                with self.subTest(output=output):
+                    result = self._json_case(folder, output)
+                    message = result.stdout + result.stderr
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("--input and --output", message)
+                    self.assertNotIn("Traceback", message)
+
+    def test_json_mode_accepts_a_new_or_separate_output(self):
+        with tempfile.TemporaryDirectory() as folder:
+            old_report = os.path.join(folder, "old.json")
+            with open(old_report, "w") as f:
+                f.write("{}")
+            for output in (old_report, os.path.join(folder, "new.json")):
+                with self.subTest(output=output):
+                    result = self._json_case(folder, output)
+                    self.assertNotIn("--input and --output", result.stdout + result.stderr)
+
     def test_missing_paths_still_report_not_found(self):
         missing_file = self._run("--mode", "json", "--input", "nope.json")
         self.assertNotEqual(missing_file.returncode, 0)

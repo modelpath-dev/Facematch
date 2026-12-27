@@ -22,6 +22,8 @@ def main():
         if not os.path.isfile(args.input):
             print(f"Error: Input for json mode must be a file: {args.input}")
             sys.exit(1)
+        if os.path.exists(args.output) and os.path.samefile(args.input, args.output):
+            parser.error("--input and --output are the same file, choose a different --output")
         from src.input_handlers.json_handler import JsonInputHandler
         handler = JsonInputHandler(args.input)
     elif args.mode == 'folder':
