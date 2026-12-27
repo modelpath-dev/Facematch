@@ -55,11 +55,12 @@ def main():
         # Cleanup temporary files
         engine.cleanup()
 
-    if args.mode == 'folder' and not results:
-        print(
-            f"Error: No applicants found in {args.input}. Check your role folders.",
-            file=sys.stderr,
-        )
+    if not results:
+        if args.mode == 'folder':
+            hint = "Check your role folders."
+        else:
+            hint = "Check the applicant keys and comparison_matrix."
+        print(f"Error: No applicants found in {args.input}. {hint}", file=sys.stderr)
         sys.exit(1)
 
     # 4. Output - Organize by role

@@ -7,6 +7,7 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest.mock import Mock, patch
 
+import src.input_handlers as handlers
 from main import main
 
 
@@ -31,6 +32,52 @@ class ProcessingTest(unittest.TestCase):
         primary = self.folder / role / "primary"
         primary.mkdir(parents=True)
         (primary / "sample.jpg").touch()
+
+    def run_json(self, applicants):
+        manifest = self.folder / "case.json"
+        manifest.write_text(json.dumps({
+            "comparison_matrix": [{"role": "CoApplicant1"}],
+            "applicants": applicants,
+        }))
+        with patch.object(handlers, "json_handler", None, create=True), patch.dict(
+            sys.modules, {"boto3": Mock(), "dotenv": Mock()}
+        ), patch.object(sys, "argv", [
+            "main.py", "--mode", "json", "--input", str(manifest),
+            "--output", str(self.output),
+        ]):
+            sys.modules.pop("src.input_handlers.json_handler", None)
+            main()
+
+    def assert_no_json_applicants(self, applicants):
+        with self.assertRaises(SystemExit) as stopped:
+            self.run_json(applicants)
+        self.assertTrue(stopped.exception.code)
+        self.assertIn("applicant keys", self.stderr.getvalue())
+        self.assertIn("comparison_matrix", self.stderr.getvalue())
+        self.assertNotIn("Processing complete", self.stdout.getvalue())
+        self.engine.process_applicant.assert_not_called()
+        self.engine.cleanup.assert_called_once_with()
+
+    def test_empty_json_does_not_create_report(self):
+        self.assert_no_json_applicants([])
+        self.assertFalse(self.output.exists())
+
+    def test_unmapped_json_applicant_preserves_previous_report(self):
+        previous = b'{"previous": true}\r\n'
+        self.output.write_bytes(previous)
+        self.assert_no_json_applicants([{"key": "unmapped"}])
+        self.assertEqual(self.output.read_bytes(), previous)
+
+    def test_json_co_applicant_without_comparisons_gets_report(self):
+        self.engine.process_applicant.side_effect = lambda person: {
+            "role": person.role, "comparisons": [],
+        }
+        self.run_json([{"key": "co_applicant_1"}])
+        self.assertEqual(json.loads(self.output.read_text()), {
+            "status": "success", "applicant": None,
+            "co_applicants": [{"role": "CoApplicant1", "comparisons": []}],
+        })
+        self.engine.cleanup.assert_called_once_with()
 
     def assert_processing_fails(self):
         with self.assertRaises(SystemExit) as stopped:
