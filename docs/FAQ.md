@@ -1,39 +1,59 @@
 # Facematch FAQ
 
-## What does Facematch do?
+Short answers to common questions. For the full details, see the [README](../README.md) and the [inputs and results guide](inputs-and-results.md).
 
-Facematch is a Python command line tool that compares faces across photos, PDFs and Excel files. It uses DeepFace, ArcFace and OpenCV, reads a local folder or an S3 manifest, and writes a JSON report for each case.
+## How do I set Facematch up?
 
-## What do I need before I start?
+Use a Python 3.11 environment, as the README describes. From the repository root on macOS or Linux, run:
 
-You need Python 3.10 or newer. Clone the repository, then install the dependencies with `pip install -r requirements.txt`.
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements.txt
+python main.py --help
+```
+
+For PDF support you also need Poppler. The README explains how to install it on each system.
 
 ## How do I run a first check?
 
-Run the bundled example first:
+If you just want to see which documents will be paired up, run the folder demo:
 
-```bash
-python main.py --input examples --output output.json
+```sh
+python3 -m examples.folder_demo
 ```
 
-Then open `output.json` and check the verdict and confidence values before you use your own files.
+It prints filename pairs such as `applicant: id.pdf -> photo.jpg`. It processes no faces and produces no report.
 
-## What do the verdicts mean?
+For a real comparison, point the CLI at a folder laid out as the README describes:
 
-A `match` verdict means the compared faces passed the configured threshold. A `review` verdict means the result needs a human check. A `mismatch` verdict means the faces did not pass the threshold. See [Inputs and results](inputs-and-results.md) for the full output format.
+```sh
+python main.py --mode folder --input documents --output output.json
+```
 
-## Can I change how strict the matching is?
+Both `--mode` and `--input` are required, so running `python main.py` on its own exits with a message asking for them. There is no `--threshold` option.
 
-Yes. Use the `--threshold` option to set a stricter or looser cut off, then rerun the same case and compare the JSON reports. Keep the threshold you used with the report so the result can be reproduced.
+## How do I read the result?
 
-## Can Facematch read files from S3?
+The JSON report gives a result for each comparison document. The fields to check are `is_match`, `confidence`, `details`, `faces_found` and `primary_faces_detected`. There are no separate verdict labels. See the [example report](inputs-and-results.md#example-report) for the full shape.
 
-Yes. Facematch can read an S3 manifest as well as a local folder. Check the README for the manifest format and make sure the credentials you use can read the listed objects.
+Check `details` and the face counts before you use a score. A missing face can also produce `is_match: false`, so `false` on its own does not tell you what happened.
+
+## My result says `is_match: false`. Did the comparison fail, or was a face missing?
+
+Look at `details` first:
+
+- `No human faces detected` means no face was found in the comparison document. Check `faces_found`, which will be `0`.
+- `No primary face available for comparison` means the reference side had no face to compare against. Check `primary_faces_detected` for the role.
+- `Comparison failed (unknown error)` or a message starting `Error processing document:` means something went wrong while processing, rather than a face simply being absent.
+- `Comparison complete` means the comparison ran. Only then does `is_match: false` mean the best pair did not pass the configured threshold.
+
+In the missing face and failure cases, `is_match` is `false` and `confidence` is `0.0`, so the score alone cannot tell them apart.
 
 ## Is a match proof of identity?
 
-No. Facematch is a screening aid, not proof of identity. A person should review `review` results and any result that will affect a real decision.
+No. The `confidence` score is an uncalibrated cosine similarity, and a score alone cannot establish identity. Treat the report as one input to a human decision, not as the decision itself.
 
-## What should I include in a bug report?
+## What should I include if I ask for help?
 
-Include your Python version, the command you ran, the exit code, the full error message and a small example that reproduces the problem. Remove personal photos and identity documents before you share anything. For support routes, see [SUPPORT.md](../SUPPORT.md).
+Follow [SUPPORT.md](../SUPPORT.md). Share sanitised logs and synthetic examples only, with private paths and credentials removed. Please do not attach real documents or photos.
