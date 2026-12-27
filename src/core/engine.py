@@ -50,17 +50,20 @@ class VerificationEngine:
             }
             
             doc_faces = []
+            processing_error = False
             try:
                 for img_path in self.extractor.extract_images(doc.file_path):
                     faces = self.analyzer.get_face_embeddings(img_path)
                     doc_faces.extend(faces)
-            except Exception as e:
-                doc_result['details'] = f"Error processing document: {str(e)}"
+            except Exception:
+                processing_error = True
             
             doc_result['faces_found'] = len(doc_faces)
             
             # Only compare if both primary and comparison document have faces
-            if doc_faces and primary_embeddings:
+            if processing_error:
+                doc_result['details'] = "Error processing document"
+            elif doc_faces and primary_embeddings:
                 # Compare all pairs and find best match
                 best_match = None
                 best_similarity = -1.0
