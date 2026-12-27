@@ -1,7 +1,7 @@
 {
   "comparison_matrix": [
     {"role": "Applicant", "primary": "id", "compare_with": ["selfie"]},
-    {"role": "CoApplicant", "primary": "id", "compare_with": ["selfie"]}
+    {"role": "CoApplicant1", "primary": "id", "compare_with": ["selfie"]}
   ],
   "applicants": [
     {
@@ -20,7 +20,7 @@
       ]
     },
     {
-      "key": "co-applicant",
+      "key": "co_applicant_1",
       "documents": [
         {
           "file_path": "s3://example-bucket/demo/co-applicant-id.jpg",
