@@ -27,7 +27,7 @@ class DocumentExtractor:
         mime_type, _ = mimetypes.guess_type(file_path)
         ext = os.path.splitext(file_path)[1].lower()
 
-        if ext in ['.jpg', '.jpeg', '.png', '.bmp', '.webp', '.tiff']:
+        if ext in ['.jpg', '.jpeg', '.png', '.bmp', '.webp', '.tif', '.tiff']:
             yield file_path
         elif ext == '.pdf':
             yield from self._extract_from_pdf(file_path)

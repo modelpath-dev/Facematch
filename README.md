@@ -62,7 +62,7 @@ python main.py --mode folder --input documents --output output.json
 
 - Put files directly in `primary/` and `compare_with/`. The reader skips hidden entries and does not descend into subfolders.
 - Use `applicant` for the main role and `co-applicant` or `co-applicant-2` for additional people. The report groups roles by name.
-- The extractor reads JPEG, PNG, BMP, WebP and TIFF (`.tiff`), renders PDF pages at 300 DPI and reads embedded JPEG or PNG media in `.xlsx` and `.xlsm`. Convert older `.xls` workbooks first.
+- The extractor reads JPEG, PNG, BMP, WebP and TIFF (`.tif`, `.tiff`), renders PDF pages at 300 DPI and reads embedded JPEG or PNG media in `.xlsx` and `.xlsm`. Convert older `.xls` workbooks first.
 
 For documents in S3, follow the [manifest guide](docs/inputs-and-results.md#s3-input) and start from [examples/manifest.json](examples/manifest.json).
 
