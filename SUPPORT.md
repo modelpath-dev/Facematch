@@ -8,7 +8,7 @@ Facematch is maintained by volunteers. GitHub issues are the best place for repr
 2. Try the folder demo, which needs no documents or faces:
 
    ```sh
-   python3 -m examples.folder_demo
+   python3 -S -m examples.folder_demo
    ```
 
 3. Search existing issues for the same message or behaviour.
