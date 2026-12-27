@@ -4,7 +4,7 @@
 
 ## S3 input
 
-Copy [the sample manifest](../examples/manifest.json) to a fresh, private working directory **outside the checkout**. Replace the example object URLs with paths you are authorized to read. The sample lists two files for each person: `id.jpg` and `selfie.jpg` for `applicant`, and `co-applicant-id.jpg` and `co-applicant-selfie.jpg` for `co_applicant_1`. Set up AWS credentials through your local AWS configuration. The handler uses `AWS_REGION` and defaults to `ap-south-1`.
+Copy [the sample manifest](../examples/manifest.json) to a fresh, private working directory **outside the checkout**. Replace both example object URLs with paths you are authorized to read. Set up AWS credentials through your local AWS configuration. The handler uses `AWS_REGION` and defaults to `ap-south-1`.
 
 ```sh
 python main.py --mode json --input /path/to/case/manifest.json --output /path/to/case/result.json
