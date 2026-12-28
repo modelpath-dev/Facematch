@@ -75,6 +75,31 @@ class ProcessingTest(unittest.TestCase):
         self.boto3.client.assert_not_called()
         self.create_engine.assert_not_called()
 
+    def test_non_object_json_reports_error_before_processing(self):
+        manifest = self.folder / "case.json"
+        previous = b'{"previous": true}\n'
+        for contents in (b"[]", b"null", b'"private-marker"'):
+            with self.subTest(contents=contents):
+                self.output.write_bytes(previous)
+                manifest.write_bytes(contents)
+                error = io.StringIO()
+
+                with redirect_stderr(error), self.assertRaises(SystemExit) as stopped:
+                    self.run_manifest(manifest)
+
+                self.assertTrue(stopped.exception.code)
+                message = error.getvalue()
+                self.assertIn("JSON object", message)
+                self.assertNotIn("Traceback", message)
+                self.assertNotIn("private-marker", message)
+                self.assertNotIn("Traceback", self.stdout.getvalue())
+                self.assertNotIn("Processing complete", self.stdout.getvalue())
+                self.assertEqual(manifest.read_bytes(), contents)
+                self.assertEqual(self.output.read_bytes(), previous)
+                self.assertFalse((self.folder / "dataset").exists())
+                self.boto3.client.assert_not_called()
+                self.create_engine.assert_not_called()
+
     def assert_no_json_applicants(self, applicants):
         with self.assertRaises(SystemExit) as stopped:
             self.run_json(applicants)

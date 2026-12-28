@@ -10,11 +10,16 @@ from src.core.data_structures import Applicant, Document
 
 load_dotenv()
 
+class JsonInputError(ValueError):
+    pass
+
 class JsonInputHandler(BaseInputHandler):
     def __init__(self, json_path: str):
         self.json_path = json_path
         with open(json_path, 'r') as f:
             self.data = json.load(f)
+        if not isinstance(self.data, dict):
+            raise JsonInputError("JSON input must be a JSON object")
         
         self.s3_client = self._init_s3_client()
         # Create dataset folder structure
