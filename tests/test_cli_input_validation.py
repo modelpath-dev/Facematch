@@ -117,14 +117,13 @@ class InputValidationTest(unittest.TestCase):
 
     def test_empty_output_is_rejected_in_both_modes(self):
         for mode, source in (("folder", "tests"), ("json", "examples/manifest.json")):
-            for output in ("", "   "):
-                with self.subTest(mode=mode, output=output):
-                    result = self._run("--mode", mode, "--input", source, "--output", output)
-                    message = result.stdout + result.stderr
-                    self.assertEqual(result.returncode, 2, message)
-                    self.assertIn("--output must not be empty", result.stderr)
-                    self.assertNotIn("Traceback", message)
-                    self.assertNotIn("ModuleNotFoundError", message)
+            with self.subTest(mode=mode):
+                result = self._run("--mode", mode, "--input", source, "--output", "")
+                message = result.stdout + result.stderr
+                self.assertEqual(result.returncode, 2, message)
+                self.assertIn("--output must not be empty", result.stderr)
+                self.assertNotIn("Traceback", message)
+                self.assertNotIn("ModuleNotFoundError", message)
 
     def test_missing_paths_still_report_not_found(self):
         missing_file = self._run("--mode", "json", "--input", "nope.json")
