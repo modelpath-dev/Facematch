@@ -30,8 +30,8 @@ def main():
         except json.JSONDecodeError as exc:
             print(f"Error: Invalid JSON at line {exc.lineno}, column {exc.colno}", file=sys.stderr)
             sys.exit(1)
-        except JsonInputError:
-            print("Error: Input must be a JSON object.", file=sys.stderr)
+        except JsonInputError as exc:
+            print(f"Error: {exc}", file=sys.stderr)
             sys.exit(1)
     elif args.mode == 'folder':
         if not os.path.exists(args.input):

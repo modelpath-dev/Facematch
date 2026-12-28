@@ -112,7 +112,7 @@ class ProcessingTest(unittest.TestCase):
 
         self.assertTrue(stopped.exception.code)
         message = self.stderr.getvalue()
-        self.assertIn("Error:", message)
+        self.assertIn("UTF-8", message)
         self.assertNotIn("Traceback", message)
         self.assertNotIn("Processing complete", self.stdout.getvalue())
         self.assertEqual(manifest.read_bytes(), contents)
