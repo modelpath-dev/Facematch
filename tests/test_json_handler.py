@@ -31,7 +31,7 @@ class JsonInputHandlerTest(unittest.TestCase):
         manifest["applicants"][0]["documents"].extend(
             [
                 {
-                    "file_path": "s3://example-bucket/demo/",
+                    "file_path": "s3://example-bucket/private-marker-xyz/",
                     "document_class": "id",
                     "original_filename": "",
                 },
@@ -70,7 +70,8 @@ class JsonInputHandlerTest(unittest.TestCase):
                 case_path = Path(root) / "case.json"
                 case_path.write_text(json.dumps(manifest), encoding="utf-8")
 
-                with contextlib.redirect_stdout(io.StringIO()):
+                output = io.StringIO()
+                with contextlib.redirect_stdout(output):
                     people = {
                         person.role: person
                         for person in JsonInputHandler(str(case_path)).get_applicants()
@@ -79,6 +80,10 @@ class JsonInputHandlerTest(unittest.TestCase):
             sys.modules.pop(handler_module, None)
             if previous_module is not None:
                 sys.modules[handler_module] = previous_module
+
+        # The skip message must not leak the manifest path.
+        self.assertIn("Skipping document with no filename.", output.getvalue())
+        self.assertNotIn("private-marker-xyz", output.getvalue())
 
         self.assertEqual(sorted(people), ["Applicant", "CoApplicant1"])
 

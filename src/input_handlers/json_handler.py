@@ -43,7 +43,7 @@ class JsonInputHandler(BaseInputHandler):
         key = parsed.path.lstrip('/')
         filename = os.path.basename(key)
         if not filename:
-            print(f"Skipping {s3_url}: no filename in S3 path.")
+            print("Skipping document with no filename.")
             return None
         
         # Create organized folder structure
