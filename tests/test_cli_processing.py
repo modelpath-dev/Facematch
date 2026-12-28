@@ -100,6 +100,27 @@ class ProcessingTest(unittest.TestCase):
                 self.boto3.client.assert_not_called()
                 self.create_engine.assert_not_called()
 
+    def test_non_utf8_json_reports_error_before_processing(self):
+        manifest = self.folder / "case.json"
+        contents = b'{"applicants": "\xff"}'
+        previous = b'{"previous": true}\n'
+        self.output.write_bytes(previous)
+        manifest.write_bytes(contents)
+
+        with self.assertRaises(SystemExit) as stopped:
+            self.run_manifest(manifest)
+
+        self.assertTrue(stopped.exception.code)
+        message = self.stderr.getvalue()
+        self.assertIn("Error:", message)
+        self.assertNotIn("Traceback", message)
+        self.assertNotIn("Processing complete", self.stdout.getvalue())
+        self.assertEqual(manifest.read_bytes(), contents)
+        self.assertEqual(self.output.read_bytes(), previous)
+        self.assertFalse((self.folder / "dataset").exists())
+        self.boto3.client.assert_not_called()
+        self.create_engine.assert_not_called()
+
     def assert_no_json_applicants(self, applicants):
         with self.assertRaises(SystemExit) as stopped:
             self.run_json(applicants)
