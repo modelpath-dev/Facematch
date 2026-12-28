@@ -68,19 +68,15 @@ class DocumentExtractor:
                 for media in media_files:
                     # Extract to temp dir
                     original_ext = os.path.splitext(media)[1]
-                    if original_ext.lower() not in ['.png', '.jpg', '.jpeg', '.emf', '.wmf']:
+                    if original_ext.lower() not in ['.png', '.jpg', '.jpeg']:
                         continue
-                        
+
                     out_filename = f"{base_name}_{os.path.basename(media)}"
                     out_path = os.path.join(self.temp_dir, out_filename)
-                    
+
                     with open(out_path, 'wb') as f_out:
                         f_out.write(z.read(media))
-                    
-                    # Convert EMF/WMF to supported format if necessary? 
-                    # OpenCV/DeepFace might not support EMF/WMF.
-                    # For now, yield supported types.
-                    if original_ext.lower() in ['.png', '.jpg', '.jpeg']:
-                        yield out_path
+
+                    yield out_path
         except Exception as e:
             print(f"Error extracting from Excel {file_path}: {e}")
