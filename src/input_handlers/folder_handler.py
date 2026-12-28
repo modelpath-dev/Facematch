@@ -22,7 +22,7 @@ class FolderInputHandler(BaseInputHandler):
             print(f"Error: Input directory {self.root_dir} does not exist.")
             return
 
-        for role_name in os.listdir(self.root_dir):
+        for role_name in sorted(os.listdir(self.root_dir)):
             if role_name.startswith('.'):
                 continue
             role_path = os.path.join(self.root_dir, role_name)
@@ -41,7 +41,7 @@ class FolderInputHandler(BaseInputHandler):
 
             # Process Primary Docs
             if os.path.isdir(primary_dir):
-                for fname in os.listdir(primary_dir):
+                for fname in sorted(os.listdir(primary_dir)):
                     if fname.startswith('.') or _is_excel_owner_file(fname):
                         continue
                     fpath = os.path.join(primary_dir, fname)
@@ -54,7 +54,7 @@ class FolderInputHandler(BaseInputHandler):
 
             # Process Comparison Docs
             if os.path.isdir(compare_dir):
-                for fname in os.listdir(compare_dir):
+                for fname in sorted(os.listdir(compare_dir)):
                     if fname.startswith('.') or _is_excel_owner_file(fname):
                         continue
                     fpath = os.path.join(compare_dir, fname)
