@@ -184,6 +184,40 @@ class JsonInputHandlerTest(unittest.TestCase):
             ],
         )
 
+    def test_get_applicants_preserves_manifest_order(self):
+        repo_root = Path(__file__).resolve().parents[1]
+        manifest = json.loads(
+            (repo_root / "examples" / "manifest.json").read_text(encoding="utf-8")
+        )
+        manifest["applicants"].reverse()
+        documents = manifest["applicants"][1]["documents"]
+        for name, category in (("z-id.jpg", "id"), ("z-selfie.jpg", "selfie")):
+            documents.insert(0, {
+                "file_path": f"s3://example-bucket/demo/{name}",
+                "document_class": category,
+                "original_filename": name,
+            })
+
+        with TemporaryDirectory() as root, patch.dict(
+            sys.modules, {"boto3": Mock(), "dotenv": Mock()}
+        ), patch.object(handlers, "json_handler", None, create=True):
+            sys.modules.pop("src.input_handlers.json_handler", None)
+            from src.input_handlers.json_handler import JsonInputHandler
+
+            case_path = Path(root) / "case.json"
+            case_path.write_text(json.dumps(manifest), encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()):
+                people = list(JsonInputHandler(str(case_path)).get_applicants())
+
+        self.assertEqual([p.role for p in people], ["CoApplicant1", "Applicant"])
+        self.assertEqual(
+            [d.original_filename for d in people[1].primary_docs], ["z-id.jpg", "id.jpg"]
+        )
+        self.assertEqual(
+            [d.original_filename for d in people[1].comparison_docs],
+            ["z-selfie.jpg", "selfie.jpg"],
+        )
+
     def test_get_applicants_matches_person_keys_case_insensitively(self):
         repo_root = Path(__file__).resolve().parents[1]
         manifest = json.loads(
