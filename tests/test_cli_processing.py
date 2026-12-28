@@ -53,6 +53,23 @@ class ProcessingTest(unittest.TestCase):
             sys.modules.pop("src.input_handlers.json_handler", None)
             main()
 
+    def test_utf8_bom_manifest_preserves_input_and_maps_co_applicant(self):
+        manifest = self.folder / "case.json"
+        manifest.write_text(json.dumps({
+            "comparison_matrix": [{"role": "CoApplicant1"}],
+            "applicants": [{"key": "co_applicant_1"}],
+        }), encoding="utf-8-sig")
+        original = manifest.read_bytes()
+        self.engine.process_applicant.side_effect = lambda person: {
+            "role": person.role, "comparisons": [],
+        }
+
+        self.run_manifest(manifest)
+
+        report = json.loads(self.output.read_text())
+        self.assertEqual(report["co_applicants"], [{"role": "CoApplicant1", "comparisons": []}])
+        self.assertEqual(manifest.read_bytes(), original)
+
     def test_invalid_json_reports_location_before_processing(self):
         manifest = self.folder / "case.json"
         contents = b'{\n  "applicants": [}\n'

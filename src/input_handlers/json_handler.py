@@ -17,7 +17,7 @@ class JsonInputHandler(BaseInputHandler):
     def __init__(self, json_path: str):
         self.json_path = json_path
         try:
-            with open(json_path, 'r', encoding='utf-8') as f:
+            with open(json_path, 'r', encoding='utf-8-sig') as f:
                 data = json.load(f)
         except OSError as exc:
             raise JsonInputError("Input file could not be read") from exc
