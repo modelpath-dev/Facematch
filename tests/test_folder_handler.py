@@ -1,6 +1,8 @@
+import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from src.input_handlers.folder_handler import FolderInputHandler
 
@@ -21,6 +23,36 @@ class FolderInputTest(unittest.TestCase):
             self.assertEqual(people["applicant"].comparison_docs[0].original_filename, "photo.jpg")
             self.assertEqual(people["co-applicant"].primary_docs[0].original_filename, "record.xlsx")
             self.assertEqual(people["co-applicant"].comparison_docs, [])
+
+    def test_roles_and_documents_are_sorted_by_original_name(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for role in ("applicant", "CoApplicant"):
+                for folder, names in (("primary", ("id.pdf", "Passport.pdf")),
+                                      ("compare_with", ("photo.jpg", "Selfie.jpg"))):
+                    directory = Path(tmp) / role / folder
+                    directory.mkdir(parents=True)
+                    for name in names:
+                        (directory / name).touch()
+
+            listdir = os.listdir
+            for reverse in (True, False):
+                with self.subTest(reverse=reverse):
+                    def listing(path):
+                        return sorted(listdir(path), reverse=reverse)
+
+                    with patch("os.listdir", side_effect=listing):
+                        people = list(FolderInputHandler(tmp).get_applicants())
+
+                    self.assertEqual([p.role for p in people], ["CoApplicant", "applicant"])
+                    for person in people:
+                        self.assertEqual(
+                            [d.original_filename for d in person.primary_docs],
+                            ["Passport.pdf", "id.pdf"],
+                        )
+                        self.assertEqual(
+                            [d.original_filename for d in person.comparison_docs],
+                            ["Selfie.jpg", "photo.jpg"],
+                        )
 
     def test_empty_folder_has_no_applicants(self):
         with tempfile.TemporaryDirectory() as tmp:
