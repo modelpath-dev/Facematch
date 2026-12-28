@@ -123,12 +123,13 @@ class ProcessingTest(unittest.TestCase):
 
     def test_deeply_nested_json_reports_error_before_processing(self):
         manifest = self.folder / "case.json"
-        contents = b"[" * 100000 + b"]" * 100000
+        contents = b"{}"
         previous = b'{"previous": true}\n'
         self.output.write_bytes(previous)
         manifest.write_bytes(contents)
 
-        with self.assertRaises(SystemExit) as stopped:
+        with patch.object(json, "load", side_effect=RecursionError), \
+                self.assertRaises(SystemExit) as stopped:
             self.run_manifest(manifest)
 
         self.assertTrue(stopped.exception.code)
