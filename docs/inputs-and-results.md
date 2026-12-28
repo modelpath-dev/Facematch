@@ -2,6 +2,12 @@
 
 [Run the folder demo](../README.md#try-the-demo) with empty files first. For face comparison, install the [runtime dependencies](../README.md#install) and activate your virtual environment.
 
+## Ordering
+
+Folder mode sorts role folder names, and the filenames inside each document folder, by their original strings. The comparison is case-sensitive and character by character, not numeric, so `Cover.jpg` comes before `page-10.jpg`, which comes before `page-2.jpg`. To get numeric order for a numbered series, pad the numbers to the same width: `page-02.jpg` sorts before `page-10.jpg`.
+
+JSON mode instead preserves the order you supply: mapped people and their documents stay in manifest order within each category. That describes the input readers; the final report groups roles separately.
+
 ## S3 input
 
 Copy [the sample manifest](../examples/manifest.json) to a fresh, private working directory **outside the checkout**. Replace the example object URLs with paths you are authorized to read. The sample lists two files for each person: `id.jpg` and `selfie.jpg` for `applicant`, and `co-applicant-id.jpg` and `co-applicant-selfie.jpg` for `co_applicant_1`. Set up AWS credentials through your local AWS configuration. The handler uses `AWS_REGION` and defaults to `ap-south-1`.
