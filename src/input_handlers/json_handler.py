@@ -76,7 +76,10 @@ class JsonInputHandler(BaseInputHandler):
         # 2. Group Documents by Role (Applicant, CoApplicant1, etc.)
         for person_data in self.data.get('applicants', []):
             # Determine the role for this person
-            person_key = person_data.get('key', '').lower()
+            person_key = person_data.get('key')
+            if not isinstance(person_key, str):
+                continue
+            person_key = person_key.lower()
             
             matched_role = None
             if person_key == 'applicant':

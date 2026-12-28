@@ -249,5 +249,81 @@ class JsonInputHandlerTest(unittest.TestCase):
         )
 
 
+    def test_get_applicants_skips_non_string_person_keys(self):
+        repo_root = Path(__file__).resolve().parents[1]
+        sample_path = repo_root / "examples" / "manifest.json"
+        sample_before = sample_path.read_bytes()
+        sample = json.loads(sample_before.decode("utf-8"))
+        manifest = {
+            "comparison_matrix": sample["comparison_matrix"],
+            "applicants": [
+                {
+                    "key": None,
+                    "documents": [
+                        {
+                            "file_path": "s3://example-bucket/demo/null-id.jpg",
+                            "document_class": "id",
+                            "original_filename": "null-id.jpg",
+                        }
+                    ],
+                },
+                {
+                    "key": 123,
+                    "documents": [
+                        {
+                            "file_path": "s3://example-bucket/demo/numeric-id.jpg",
+                            "document_class": "id",
+                            "original_filename": "numeric-id.jpg",
+                        }
+                    ],
+                },
+                sample["applicants"][1],
+            ],
+        }
+
+        fake_client = FakeS3Client()
+        boto3_mock = Mock()
+        boto3_mock.client.return_value = fake_client
+
+        handler_module = "src.input_handlers.json_handler"
+        previous_module = sys.modules.pop(handler_module, None)
+        try:
+            with TemporaryDirectory() as root, patch.dict(
+                sys.modules, {"boto3": boto3_mock, "dotenv": Mock()}
+            ), patch.object(handlers, "json_handler", None, create=True):
+                from src.input_handlers.json_handler import JsonInputHandler
+
+                case_path = Path(root) / "case.json"
+                case_path.write_text(json.dumps(manifest), encoding="utf-8")
+
+                with contextlib.redirect_stdout(io.StringIO()):
+                    people = list(
+                        JsonInputHandler(str(case_path)).get_applicants()
+                    )
+        finally:
+            sys.modules.pop(handler_module, None)
+            if previous_module is not None:
+                sys.modules[handler_module] = previous_module
+
+        self.assertEqual([person.role for person in people], ["CoApplicant1"])
+        co_applicant = people[0]
+        self.assertEqual(
+            [doc.original_filename for doc in co_applicant.primary_docs],
+            ["co-applicant-id.jpg"],
+        )
+        self.assertEqual(
+            [doc.original_filename for doc in co_applicant.comparison_docs],
+            ["co-applicant-selfie.jpg"],
+        )
+        self.assertEqual(
+            fake_client.downloads,
+            [
+                ("example-bucket", "demo/co-applicant-id.jpg"),
+                ("example-bucket", "demo/co-applicant-selfie.jpg"),
+            ],
+        )
+        self.assertEqual(sample_path.read_bytes(), sample_before)
+
+
 if __name__ == "__main__":
     unittest.main()
