@@ -117,6 +117,32 @@ class ComparisonProcessingErrorTest(unittest.TestCase):
         self.assertNotIn("corrupt page 2", json.dumps(result))
         engine.analyzer.verify_embeddings.assert_not_called()
 
+    def test_missing_reference_face_is_distinguished_from_blank_comparison(self):
+        engine = self.make_engine()
+        engine.extractor.extract_images.side_effect = [["ref"], ["scan"], ["blank"]]
+        engine.analyzer.get_face_embeddings.side_effect = [
+            [], [{"embedding": "sample"}], [],
+        ]
+        case = Applicant(
+            "applicant",
+            [Document("ref", "primary")],
+            [Document(name, "compare_with") for name in ("scan", "blank")],
+        )
+
+        report = engine.process_applicant(case)
+
+        self.assertEqual(report["primary_faces_detected"], 0)
+        scan, blank = report["comparisons"]
+        self.assertEqual(
+            (scan["faces_found"], scan["is_match"], scan["details"]),
+            (1, False, "No primary face available for comparison"),
+        )
+        self.assertEqual(
+            (blank["faces_found"], blank["is_match"], blank["details"]),
+            (0, False, "No human faces detected"),
+        )
+        engine.analyzer.verify_embeddings.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()
