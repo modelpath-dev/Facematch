@@ -16,6 +16,10 @@ class HelpWithoutDependencies(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         for flag in ("--mode", "--input", "--output"):
             self.assertIn(flag, result.stdout)
+        # Collapse argparse line wrapping before checking the --output facts.
+        help_text = " ".join(result.stdout.split())
+        self.assertIn("default: output.json in the working directory", help_text)
+        self.assertIn("parent directory must already exist", help_text)
 
 
 if __name__ == "__main__":
