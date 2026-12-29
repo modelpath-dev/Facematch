@@ -122,6 +122,8 @@ class JsonInputHandler(BaseInputHandler):
             applicant = Applicant(role=matched_role)
 
             for doc_data in person_data.get('documents', []):
+                if not isinstance(doc_data, dict):
+                    continue
                 doc_class = doc_data.get('document_class')
                 s3_path = doc_data.get('file_path')
                 

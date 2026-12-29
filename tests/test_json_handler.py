@@ -27,6 +27,9 @@ class JsonInputHandlerTest(unittest.TestCase):
         manifest = json.loads(
             (repo_root / "examples" / "manifest.json").read_text(encoding="utf-8")
         )
+        # Non-object document entries should be skipped without stopping the reader.
+        manifest["applicants"][0]["documents"].insert(1, None)
+        manifest["applicants"][0]["documents"].insert(2, "invalid-doc-entry")
         # Paths with no filename should be skipped, not downloaded.
         manifest["applicants"][0]["documents"].extend(
             [
