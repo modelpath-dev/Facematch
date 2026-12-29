@@ -22,10 +22,10 @@ def main():
     handler = None
     if args.mode == 'json':
         if not os.path.exists(args.input):
-            print(f"Error: Input file {args.input} not found.")
+            print(f"Error: Input file {args.input} not found.", file=sys.stderr)
             sys.exit(1)
         if not os.path.isfile(args.input):
-            print(f"Error: Input for json mode must be a file: {args.input}")
+            print(f"Error: Input for json mode must be a file: {args.input}", file=sys.stderr)
             sys.exit(1)
         if os.path.exists(args.output) and os.path.samefile(args.input, args.output):
             parser.error("--input and --output are the same file, choose a different --output")
@@ -40,10 +40,10 @@ def main():
             sys.exit(1)
     elif args.mode == 'folder':
         if not os.path.exists(args.input):
-            print(f"Error: Input directory {args.input} not found.")
+            print(f"Error: Input directory {args.input} not found.", file=sys.stderr)
             sys.exit(1)
         if not os.path.isdir(args.input):
-            print(f"Error: Input for folder mode must be a directory: {args.input}")
+            print(f"Error: Input for folder mode must be a directory: {args.input}", file=sys.stderr)
             sys.exit(1)
         from src.input_handlers.folder_handler import FolderInputHandler
         handler = FolderInputHandler(args.input)
