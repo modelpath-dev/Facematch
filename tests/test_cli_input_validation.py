@@ -21,14 +21,16 @@ class InputValidationTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertNotIn("Traceback", result.stderr)
         self.assertNotIn("Traceback", result.stdout)
-        self.assertIn("directory", (result.stdout + result.stderr).lower())
+        self.assertEqual(result.stdout, "")
+        self.assertIn("directory", result.stderr.lower())
 
     def test_json_mode_rejects_directory_input(self):
         result = self._run("--mode", "json", "--input", "tests")
         self.assertNotEqual(result.returncode, 0)
         self.assertNotIn("Traceback", result.stderr)
         self.assertNotIn("Traceback", result.stdout)
-        self.assertIn("file", (result.stdout + result.stderr).lower())
+        self.assertEqual(result.stdout, "")
+        self.assertIn("file", result.stderr.lower())
 
     def test_output_must_be_a_file_in_both_modes(self):
         for mode, source in (("folder", "tests"), ("json", "examples/manifest.json")):
@@ -130,6 +132,18 @@ class InputValidationTest(unittest.TestCase):
         result = self._run("--help")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("--mode", result.stdout)
+
+
+    def test_missing_input_errors_go_to_stderr_in_both_modes(self):
+        with tempfile.TemporaryDirectory() as folder:
+            missing = os.path.join(folder, "missing")
+            for mode in ("json", "folder"):
+                with self.subTest(mode=mode):
+                    result = self._run("--mode", mode, "--input", missing)
+                    self.assertEqual(result.returncode, 1)
+                    self.assertEqual(result.stdout, "")
+                    self.assertIn("not found", result.stderr)
+                    self.assertNotIn("Traceback", result.stderr)
 
 
 if __name__ == "__main__":
