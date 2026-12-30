@@ -27,6 +27,9 @@ class JsonInputHandlerTest(unittest.TestCase):
         manifest = json.loads(
             (repo_root / "examples" / "manifest.json").read_text(encoding="utf-8")
         )
+        # Non-object comparison_matrix entries should be skipped without stopping the reader.
+        manifest["comparison_matrix"].insert(1, None)
+        manifest["comparison_matrix"].insert(2, "invalid")
         # Non-object document entries should be skipped without stopping the reader.
         manifest["applicants"][0]["documents"].insert(1, None)
         manifest["applicants"][0]["documents"].insert(2, "invalid-doc-entry")
@@ -453,6 +456,75 @@ class JsonInputHandlerTest(unittest.TestCase):
                         ("example-bucket", "demo/co-applicant-selfie.jpg"),
                     ],
                 )
+
+    def test_get_applicants_skips_non_object_comparison_matrix_entries(self):
+        repo_root = Path(__file__).resolve().parents[1]
+        sample_path = repo_root / "examples" / "manifest.json"
+        sample_before = sample_path.read_bytes()
+        sample = json.loads(sample_before.decode("utf-8"))
+        for placeholder in (None, 123, "invalid", []):
+            with self.subTest(placeholder=placeholder):
+                manifest = {
+                    "comparison_matrix": [
+                        placeholder,
+                        sample["comparison_matrix"][0],
+                        placeholder,
+                        sample["comparison_matrix"][1],
+                    ],
+                    "applicants": sample["applicants"],
+                }
+                fake_client = FakeS3Client()
+                boto3_mock = Mock()
+                boto3_mock.client.return_value = fake_client
+                handler_module = "src.input_handlers.json_handler"
+                previous_module = sys.modules.pop(handler_module, None)
+                try:
+                    with TemporaryDirectory() as root, patch.dict(
+                        sys.modules, {"boto3": boto3_mock, "dotenv": Mock()}
+                    ), patch.object(handlers, "json_handler", None, create=True):
+                        from src.input_handlers.json_handler import JsonInputHandler
+
+                        case_path = Path(root) / "case.json"
+                        case_path.write_text(json.dumps(manifest), encoding="utf-8")
+                        with contextlib.redirect_stdout(io.StringIO()):
+                            people = list(JsonInputHandler(str(case_path)).get_applicants())
+                finally:
+                    sys.modules.pop(handler_module, None)
+                    if previous_module is not None:
+                        sys.modules[handler_module] = previous_module
+
+                self.assertEqual([person.role for person in people], ["Applicant", "CoApplicant1"])
+                self.assertEqual(
+                    fake_client.downloads,
+                    [
+                        ("example-bucket", "demo/id.jpg"),
+                        ("example-bucket", "demo/selfie.jpg"),
+                        ("example-bucket", "demo/co-applicant-id.jpg"),
+                        ("example-bucket", "demo/co-applicant-selfie.jpg"),
+                    ],
+                )
+        self.assertEqual(sample_path.read_bytes(), sample_before)
+
+    def test_non_list_comparison_matrix_still_raises_json_input_error(self):
+        handler_module = "src.input_handlers.json_handler"
+        previous_module = sys.modules.pop(handler_module, None)
+        try:
+            with TemporaryDirectory() as root, patch.dict(
+                sys.modules, {"boto3": Mock(), "dotenv": Mock()}
+            ), patch.object(handlers, "json_handler", None, create=True):
+                from src.input_handlers.json_handler import JsonInputError, JsonInputHandler
+
+                case_path = Path(root) / "case.json"
+                case_path.write_text(
+                    json.dumps({"comparison_matrix": None, "applicants": []}),
+                    encoding="utf-8",
+                )
+                with self.assertRaisesRegex(JsonInputError, "comparison_matrix must be an array"):
+                    JsonInputHandler(str(case_path))
+        finally:
+            sys.modules.pop(handler_module, None)
+            if previous_module is not None:
+                sys.modules[handler_module] = previous_module
 
 
 if __name__ == "__main__":

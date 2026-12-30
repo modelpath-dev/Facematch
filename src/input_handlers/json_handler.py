@@ -85,6 +85,8 @@ class JsonInputHandler(BaseInputHandler):
         # Map role -> {primary: class_name, compare_with: [class_names]}
         role_config = {}
         for matrix in self.data.get('comparison_matrix', []):
+            if not isinstance(matrix, dict):
+                continue
             role = matrix.get('role')
             role_config[role] = {
                 'primary': matrix.get('primary'),
