@@ -24,6 +24,16 @@ class FolderInputTest(unittest.TestCase):
             self.assertEqual(people["co-applicant"].primary_docs[0].original_filename, "record.xlsx")
             self.assertEqual(people["co-applicant"].comparison_docs, [])
 
+            # The consumer opens the full path and uses the document class in the report.
+            for doc, relative_path, doc_class in (
+                (people["applicant"].primary_docs[0], "applicant/primary/id.pdf", "primary"),
+                (people["applicant"].comparison_docs[0], "applicant/compare_with/photo.jpg", "compare_with"),
+                (people["co-applicant"].primary_docs[0], "co-applicant/primary/record.xlsx", "primary"),
+            ):
+                with self.subTest(relative_path=relative_path):
+                    self.assertEqual(Path(doc.file_path), root / relative_path)
+                    self.assertEqual(doc.doc_class, doc_class)
+
     def test_roles_and_documents_are_sorted_by_original_name(self):
         with tempfile.TemporaryDirectory() as tmp:
             for role in ("applicant", "CoApplicant"):
