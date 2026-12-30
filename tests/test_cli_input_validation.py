@@ -54,7 +54,7 @@ class InputValidationTest(unittest.TestCase):
         return result
 
     def test_json_mode_rejects_output_that_is_the_input(self):
-        with tempfile.TemporaryDirectory() as folder:
+        with tempfile.TemporaryDirectory(dir=ROOT) as folder:
             same = os.path.join(folder, "case.json")
             respelled = os.path.join(folder, "..", os.path.basename(folder), "case.json")
             for output in (same, respelled, os.path.relpath(same, ROOT)):
