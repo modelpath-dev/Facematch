@@ -255,6 +255,36 @@ class ProcessingTest(unittest.TestCase):
         self.assertEqual(self.stderr.getvalue(), "")
         self.engine.cleanup.assert_called_once_with()
 
+    def test_report_open_denied(self):
+        previous = b'{"previous": true}'
+        self.output.write_bytes(previous)
+        self.engine.process_applicant.return_value = {"role": "applicant", "comparisons": []}
+        with patch("main.open", create=True, side_effect=PermissionError("demo")):
+            with self.assertRaises(SystemExit) as stopped:
+                main()
+        self.assertNotEqual(stopped.exception.code, 0)
+        self.assertIn("--output", self.stderr.getvalue())
+        self.assertNotIn("Traceback", self.stderr.getvalue())
+        self.assertNotIn("Processing complete", self.stdout.getvalue())
+        self.assertEqual(self.output.read_bytes(), previous)
+        self.engine.cleanup.assert_called_once_with()
+
+    def test_report_close_oserror(self):
+        class FailingCloseHandle(io.StringIO):
+            def __exit__(self, *args):
+                raise OSError("disk full on close")
+
+        handle = FailingCloseHandle()
+        self.engine.process_applicant.return_value = {"role": "applicant", "comparisons": []}
+        with patch("main.open", create=True, return_value=handle):
+            with self.assertRaises(SystemExit) as stopped:
+                main()
+        self.assertNotEqual(stopped.exception.code, 0)
+        self.assertIn("--output", self.stderr.getvalue())
+        self.assertNotIn("Traceback", self.stderr.getvalue())
+        self.assertNotIn("Processing complete", self.stdout.getvalue())
+        self.engine.cleanup.assert_called_once_with()
+
     def test_empty_folder_does_not_create_report(self):
         empty = self.folder / "empty"
         empty.mkdir()
@@ -337,6 +367,36 @@ class ProcessingTest(unittest.TestCase):
         self.assertEqual(self.stderr.getvalue(), "")
         self.engine.cleanup.assert_called_once_with()
 
+    def test_report_open_denied(self):
+        previous = b'{"previous": true}'
+        self.output.write_bytes(previous)
+        self.engine.process_applicant.return_value = {"role": "applicant", "comparisons": []}
+        with patch("main.open", create=True, side_effect=PermissionError("demo")):
+            with self.assertRaises(SystemExit) as stopped:
+                main()
+        self.assertNotEqual(stopped.exception.code, 0)
+        self.assertIn("--output", self.stderr.getvalue())
+        self.assertNotIn("Traceback", self.stderr.getvalue())
+        self.assertNotIn("Processing complete", self.stdout.getvalue())
+        self.assertEqual(self.output.read_bytes(), previous)
+        self.engine.cleanup.assert_called_once_with()
+
+    def test_report_close_oserror(self):
+        class FailingCloseHandle(io.StringIO):
+            def __exit__(self, *args):
+                raise OSError("disk full on close")
+
+        handle = FailingCloseHandle()
+        self.engine.process_applicant.return_value = {"role": "applicant", "comparisons": []}
+        with patch("main.open", create=True, return_value=handle):
+            with self.assertRaises(SystemExit) as stopped:
+                main()
+        self.assertNotEqual(stopped.exception.code, 0)
+        self.assertIn("--output", self.stderr.getvalue())
+        self.assertNotIn("Traceback", self.stderr.getvalue())
+        self.assertNotIn("Processing complete", self.stdout.getvalue())
+        self.engine.cleanup.assert_called_once_with()
+
     def test_co_applicant_folder_alone_keeps_report(self):
         (self.folder / "applicant").rename(self.folder / "co-applicant")
         self.engine.process_applicant.side_effect = lambda person: {
@@ -350,4 +410,34 @@ class ProcessingTest(unittest.TestCase):
         })
         self.assertIn("Processing complete", self.stdout.getvalue())
         self.assertEqual(self.stderr.getvalue(), "")
+        self.engine.cleanup.assert_called_once_with()
+
+    def test_report_open_denied(self):
+        previous = b'{"previous": true}'
+        self.output.write_bytes(previous)
+        self.engine.process_applicant.return_value = {"role": "applicant", "comparisons": []}
+        with patch("main.open", create=True, side_effect=PermissionError("demo")):
+            with self.assertRaises(SystemExit) as stopped:
+                main()
+        self.assertNotEqual(stopped.exception.code, 0)
+        self.assertIn("--output", self.stderr.getvalue())
+        self.assertNotIn("Traceback", self.stderr.getvalue())
+        self.assertNotIn("Processing complete", self.stdout.getvalue())
+        self.assertEqual(self.output.read_bytes(), previous)
+        self.engine.cleanup.assert_called_once_with()
+
+    def test_report_close_oserror(self):
+        class FailingCloseHandle(io.StringIO):
+            def __exit__(self, *args):
+                raise OSError("disk full on close")
+
+        handle = FailingCloseHandle()
+        self.engine.process_applicant.return_value = {"role": "applicant", "comparisons": []}
+        with patch("main.open", create=True, return_value=handle):
+            with self.assertRaises(SystemExit) as stopped:
+                main()
+        self.assertNotEqual(stopped.exception.code, 0)
+        self.assertIn("--output", self.stderr.getvalue())
+        self.assertNotIn("Traceback", self.stderr.getvalue())
+        self.assertNotIn("Processing complete", self.stdout.getvalue())
         self.engine.cleanup.assert_called_once_with()

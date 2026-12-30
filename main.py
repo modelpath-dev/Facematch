@@ -100,9 +100,13 @@ def main():
         'co_applicants': co_applicant_results
     }
     
-    with open(args.output, 'w') as f:
-        json.dump(output_data, f, indent=2)
-        
+    try:
+        with open(args.output, 'w') as f:
+            json.dump(output_data, f, indent=2)
+    except OSError as exc:
+        print(f"Error: Could not write --output file {args.output}: {exc}", file=sys.stderr)
+        sys.exit(1)
+
     print(f"Processing complete. Results saved to {args.output}")
 
 
