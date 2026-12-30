@@ -134,6 +134,8 @@ class JsonInputHandler(BaseInputHandler):
                     continue
                 doc_class = doc_data.get('document_class')
                 s3_path = doc_data.get('file_path')
+                if not isinstance(doc_class, str):
+                    continue
                 
                 # Determine category for organized folder structure
                 category = None

@@ -33,6 +33,22 @@ class JsonInputHandlerTest(unittest.TestCase):
         # Non-object document entries should be skipped without stopping the reader.
         manifest["applicants"][0]["documents"].insert(1, None)
         manifest["applicants"][0]["documents"].insert(2, "invalid-doc-entry")
+        manifest["applicants"][0]["documents"].insert(
+            0,
+            {
+                "document_class": ["selfie"],
+                "file_path": "s3://example-bucket/demo/skip-list.jpg",
+                "original_filename": "skip-list.jpg",
+            },
+        )
+        manifest["applicants"][1]["documents"].insert(
+            0,
+            {
+                "document_class": {"name": "id"},
+                "file_path": "s3://example-bucket/demo/skip-dict.jpg",
+                "original_filename": "skip-dict.jpg",
+            },
+        )
         # Paths with no filename should be skipped, not downloaded.
         manifest["applicants"][0]["documents"].extend(
             [
