@@ -27,6 +27,18 @@ class DocumentExtractorImageTypesTest(unittest.TestCase):
                 with self.subTest(suffix=suffix):
                     self.assertEqual(list(reader.extract_images(str(path))), [str(path)])
 
+    def test_standalone_image_formats_yield_original_path_once(self):
+        with tempfile.TemporaryDirectory() as root:
+            out_dir = Path(root) / "out"
+            out_dir.mkdir()
+            reader = self.extractor(temp_dir=str(out_dir))
+            for name in ("scan.jpg", "scan.jpeg", "scan.PNG", "scan.BmP", "scan.WebP"):
+                path = Path(root) / name
+                path.touch()
+                with self.subTest(name=name):
+                    self.assertEqual(list(reader.extract_images(str(path))), [str(path)])
+                    self.assertEqual(list(out_dir.iterdir()), [])
+
     def test_unsupported_extension_yields_nothing(self):
         with tempfile.TemporaryDirectory() as root:
             path = Path(root) / "scan.txt"
