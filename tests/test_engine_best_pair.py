@@ -1,4 +1,6 @@
 import io
+import json
+import math
 import runpy
 import sys
 import unittest
@@ -185,6 +187,115 @@ class EngineBestPairTest(unittest.TestCase):
         self.assertEqual(row["confidence"], -0.25)
         self.assertEqual(row["distance"], 1.25)
         self.assertEqual(row["rotation_angle"], 180)
+
+    def test_report_ignores_nan_before_valid_similarity(self):
+        engine = self._make_engine(
+            [{"embedding": "p"}],
+            [
+                {"embedding": "a", "rotation_angle": 0},
+                {"embedding": "b", "rotation_angle": 90},
+            ],
+            [
+                {
+                    "similarity": math.nan,
+                    "distance": math.nan,
+                    "verified": False,
+                },
+                {
+                    "similarity": 0.82,
+                    "distance": 0.18,
+                    "verified": True,
+                },
+            ],
+        )
+
+        case = Applicant(
+            "applicant",
+            [Document("ref", "primary")],
+            [Document("scan", "compare_with")],
+        )
+        with redirect_stdout(io.StringIO()):
+            report = engine.process_applicant(case)
+
+        row = report["comparisons"][0]
+        self.assertEqual(row["details"], "Comparison complete")
+        self.assertIs(row["is_match"], True)
+        self.assertEqual(row["confidence"], 0.82)
+        self.assertEqual(row["distance"], 0.18)
+        self.assertEqual(row["rotation_angle"], 90)
+        json.dumps(row, allow_nan=False)
+
+    def test_report_fails_when_only_nan_similarity_is_returned(self):
+        engine = self._make_engine(
+            [{"embedding": "p"}],
+            [{"embedding": "a", "rotation_angle": 90}],
+            [
+                {
+                    "similarity": math.nan,
+                    "distance": math.nan,
+                    "verified": False,
+                }
+            ],
+        )
+
+        case = Applicant(
+            "applicant",
+            [Document("ref", "primary")],
+            [Document("scan", "compare_with")],
+        )
+        with redirect_stdout(io.StringIO()):
+            report = engine.process_applicant(case)
+
+        row = report["comparisons"][0]
+        self.assertEqual(row["details"], "Comparison failed (unknown error)")
+        self.assertIs(row["is_match"], False)
+        self.assertEqual(row["confidence"], 0.0)
+        self.assertEqual(row["distance"], 1.0)
+        self.assertEqual(row["rotation_angle"], 0)
+        json.dumps(row, allow_nan=False)
+
+    def test_report_ignores_positive_and_negative_infinity(self):
+        engine = self._make_engine(
+            [{"embedding": "p"}],
+            [
+                {"embedding": "a", "rotation_angle": 0},
+                {"embedding": "b", "rotation_angle": 180},
+                {"embedding": "c", "rotation_angle": 90},
+            ],
+            [
+                {
+                    "similarity": math.inf,
+                    "distance": -math.inf,
+                    "verified": True,
+                },
+                {
+                    "similarity": -math.inf,
+                    "distance": math.inf,
+                    "verified": False,
+                },
+                {
+                    "similarity": 0.82,
+                    "distance": 0.18,
+                    "verified": True,
+                },
+            ],
+        )
+
+        case = Applicant(
+            "applicant",
+            [Document("ref", "primary")],
+            [Document("scan", "compare_with")],
+        )
+        with redirect_stdout(io.StringIO()):
+            report = engine.process_applicant(case)
+
+        row = report["comparisons"][0]
+        self.assertEqual(row["details"], "Comparison complete")
+        self.assertIs(row["is_match"], True)
+        self.assertEqual(row["confidence"], 0.82)
+        self.assertEqual(row["distance"], 0.18)
+        self.assertEqual(row["rotation_angle"], 90)
+        json.dumps(row, allow_nan=False)
 
 
 if __name__ == "__main__":

@@ -1,3 +1,4 @@
+import math
 import os
 from typing import List, Dict, Any
 from src.core.data_structures import Applicant, Document
@@ -74,8 +75,12 @@ class VerificationEngine:
                     for c_face in doc_faces:
                         res = self.analyzer.verify_embeddings(p_face['embedding'], c_face['embedding'])
                         
-                        if best_match is None or res['similarity'] > best_similarity:
-                            best_similarity = res['similarity']
+                        similarity = res['similarity']
+                        if not math.isfinite(similarity):
+                            continue
+
+                        if best_match is None or similarity > best_similarity:
+                            best_similarity = similarity
                             min_distance = res['distance']
                             best_match = res
                             best_rotation = c_face.get('rotation_angle', 0)
