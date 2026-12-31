@@ -88,6 +88,8 @@ class JsonInputHandler(BaseInputHandler):
             if not isinstance(matrix, dict):
                 continue
             role = matrix.get('role')
+            if not isinstance(role, str):
+                continue
             compare_with = matrix.get('compare_with')
             if not isinstance(compare_with, list):
                 compare_with = []
