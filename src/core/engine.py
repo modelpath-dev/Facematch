@@ -74,7 +74,7 @@ class VerificationEngine:
                     for c_face in doc_faces:
                         res = self.analyzer.verify_embeddings(p_face['embedding'], c_face['embedding'])
                         
-                        if res['similarity'] > best_similarity:
+                        if best_match is None or res['similarity'] > best_similarity:
                             best_similarity = res['similarity']
                             min_distance = res['distance']
                             best_match = res

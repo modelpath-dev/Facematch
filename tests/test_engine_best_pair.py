@@ -69,6 +69,123 @@ class EngineBestPairTest(unittest.TestCase):
         self.assertEqual(row["distance"], 0.18)
         self.assertEqual(row["rotation_angle"], 90)
 
+    def _make_engine(self, primary_faces, comparison_faces, verify_side_effect):
+        modules = (
+            "src.document_processor.extractor",
+            "src.face_engine.analyzer",
+        )
+        with patch.dict(sys.modules, {name: Mock() for name in modules}):
+            engine_cls = runpy.run_path(str(ENGINE_PATH))["VerificationEngine"]
+
+        engine = engine_cls()
+        engine.extractor.extract_images.side_effect = lambda name: [name]
+        engine.analyzer.get_face_embeddings.side_effect = [
+            primary_faces,
+            comparison_faces,
+        ]
+        engine.analyzer.verify_embeddings.side_effect = verify_side_effect
+        return engine
+
+    def test_report_accepts_negative_one_similarity(self):
+        engine = self._make_engine(
+            [{"embedding": "p"}],
+            [{"embedding": "a", "rotation_angle": 90}],
+            [
+                {
+                    "similarity": -1.0,
+                    "distance": 2.0,
+                    "verified": False,
+                }
+            ],
+        )
+
+        case = Applicant(
+            "applicant",
+            [Document("ref", "primary")],
+            [Document("scan", "compare_with")],
+        )
+        with redirect_stdout(io.StringIO()):
+            report = engine.process_applicant(case)
+
+        row = report["comparisons"][0]
+        self.assertEqual(row["details"], "Comparison complete")
+        self.assertIs(row["is_match"], False)
+        self.assertEqual(row["confidence"], -1.0)
+        self.assertEqual(row["distance"], 2.0)
+        self.assertEqual(row["rotation_angle"], 90)
+
+    def test_report_keeps_first_pair_on_negative_one_tie(self):
+        engine = self._make_engine(
+            [{"embedding": "p"}],
+            [
+                {"embedding": "a", "rotation_angle": 90},
+                {"embedding": "b", "rotation_angle": 180},
+            ],
+            [
+                {
+                    "similarity": -1.0,
+                    "distance": 2.0,
+                    "verified": False,
+                },
+                {
+                    "similarity": -1.0,
+                    "distance": 1.9,
+                    "verified": False,
+                },
+            ],
+        )
+
+        case = Applicant(
+            "applicant",
+            [Document("ref", "primary")],
+            [Document("scan", "compare_with")],
+        )
+        with redirect_stdout(io.StringIO()):
+            report = engine.process_applicant(case)
+
+        row = report["comparisons"][0]
+        self.assertEqual(row["details"], "Comparison complete")
+        self.assertIs(row["is_match"], False)
+        self.assertEqual(row["confidence"], -1.0)
+        self.assertEqual(row["distance"], 2.0)
+        self.assertEqual(row["rotation_angle"], 90)
+
+    def test_report_prefers_higher_score_after_negative_one(self):
+        engine = self._make_engine(
+            [{"embedding": "p"}],
+            [
+                {"embedding": "a", "rotation_angle": 90},
+                {"embedding": "b", "rotation_angle": 180},
+            ],
+            [
+                {
+                    "similarity": -1.0,
+                    "distance": 2.0,
+                    "verified": False,
+                },
+                {
+                    "similarity": -0.25,
+                    "distance": 1.25,
+                    "verified": False,
+                },
+            ],
+        )
+
+        case = Applicant(
+            "applicant",
+            [Document("ref", "primary")],
+            [Document("scan", "compare_with")],
+        )
+        with redirect_stdout(io.StringIO()):
+            report = engine.process_applicant(case)
+
+        row = report["comparisons"][0]
+        self.assertEqual(row["details"], "Comparison complete")
+        self.assertIs(row["is_match"], False)
+        self.assertEqual(row["confidence"], -0.25)
+        self.assertEqual(row["distance"], 1.25)
+        self.assertEqual(row["rotation_angle"], 180)
+
 
 if __name__ == "__main__":
     unittest.main()
