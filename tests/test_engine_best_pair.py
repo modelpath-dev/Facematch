@@ -298,5 +298,59 @@ class EngineBestPairTest(unittest.TestCase):
         json.dumps(row, allow_nan=False)
 
 
+    def test_report_gives_each_comparison_document_its_own_best_match(self):
+        modules = (
+            "src.document_processor.extractor",
+            "src.face_engine.analyzer",
+        )
+        with patch.dict(sys.modules, {name: Mock() for name in modules}):
+            engine_cls = runpy.run_path(str(ENGINE_PATH))["VerificationEngine"]
+
+        engine = engine_cls()
+        engine.extractor.extract_images.side_effect = lambda name: [name]
+        engine.analyzer.get_face_embeddings.side_effect = [
+            [{"embedding": "p"}],
+            [{"embedding": "a", "rotation_angle": 90}],
+            [{"embedding": "b", "rotation_angle": 180}],
+        ]
+        engine.analyzer.verify_embeddings.side_effect = [
+            {"similarity": 0.9, "distance": 0.1, "verified": True},
+            {"similarity": 0.2, "distance": 0.8, "verified": False},
+        ]
+
+        case = Applicant(
+            "applicant",
+            [Document("ref", "primary")],
+            [
+                Document("first.jpg", "compare_with", original_filename="first.jpg"),
+                Document("second.jpg", "compare_with", original_filename="second.jpg"),
+            ],
+        )
+        with redirect_stdout(io.StringIO()):
+            report = engine.process_applicant(case)
+
+        self.assertEqual(
+            [call.args for call in engine.analyzer.verify_embeddings.call_args_list],
+            [("p", "a"), ("p", "b")],
+        )
+        self.assertEqual(len(report["comparisons"]), 2)
+        self.assertEqual(
+            [
+                (
+                    row["filename"],
+                    row["is_match"],
+                    row["confidence"],
+                    row["distance"],
+                    row["rotation_angle"],
+                )
+                for row in report["comparisons"]
+            ],
+            [
+                ("first.jpg", True, 0.9, 0.1, 90),
+                ("second.jpg", False, 0.2, 0.8, 180),
+            ],
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
