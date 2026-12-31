@@ -255,6 +255,23 @@ class ProcessingTest(unittest.TestCase):
         self.assertEqual(self.stderr.getvalue(), "")
         self.engine.cleanup.assert_called_once_with()
 
+    def test_completed_run_keeps_both_co_applicants_in_folder_order(self):
+        self.add_role("CoApplicant2")
+        self.add_role("CoApplicant1")
+        self.engine.process_applicant.side_effect = lambda person: {
+            "role": person.role, "comparisons": [],
+        }
+        main()
+        report = json.loads(self.output.read_text())
+        self.assertEqual(report["status"], "success")
+        self.assertEqual(report["applicant"]["role"], "applicant")
+        self.assertEqual(
+            [person["role"] for person in report["co_applicants"]],
+            ["CoApplicant1", "CoApplicant2"],
+        )
+        self.assertEqual(self.stderr.getvalue(), "")
+        self.engine.cleanup.assert_called_once_with()
+
     def test_empty_folder_does_not_create_report(self):
         empty = self.folder / "empty"
         empty.mkdir()
