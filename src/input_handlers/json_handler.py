@@ -93,7 +93,9 @@ class JsonInputHandler(BaseInputHandler):
                 compare_with = []
             role_config[role] = {
                 'primary': matrix.get('primary'),
-                'compare_with': set(compare_with)
+                'compare_with': {
+                    name for name in compare_with if isinstance(name, str)
+                }
             }
 
         # 2. Group Documents by Role (Applicant, CoApplicant1, etc.)
