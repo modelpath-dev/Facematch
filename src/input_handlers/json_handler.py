@@ -58,6 +58,9 @@ class JsonInputHandler(BaseInputHandler):
         """
         parsed = urlparse(s3_url)
         bucket = parsed.netloc
+        if not bucket:
+            print("Skipping document with no bucket.")
+            return None
         key = parsed.path.lstrip('/')
         filename = os.path.basename(key)
         if not filename:
