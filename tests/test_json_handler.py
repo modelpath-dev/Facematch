@@ -206,6 +206,44 @@ class JsonInputHandlerTest(unittest.TestCase):
             ],
         )
 
+    def test_get_applicants_skips_list_file_path(self):
+        self._assert_skips_non_string_file_path(["s3://example-bucket/demo/id.jpg"])
+
+    def test_get_applicants_skips_object_file_path(self):
+        self._assert_skips_non_string_file_path({"url": "s3://example-bucket/demo/id.jpg"})
+
+    def _assert_skips_non_string_file_path(self, file_path):
+        sample_path = Path(__file__).resolve().parents[1] / "examples" / "manifest.json"
+        manifest = json.loads(sample_path.read_text(encoding="utf-8"))
+        manifest["applicants"][0]["documents"][0]["file_path"] = file_path
+
+        fake_client = FakeS3Client()
+        boto3_mock = Mock()
+        boto3_mock.client.return_value = fake_client
+        with TemporaryDirectory() as root, patch.dict(
+            sys.modules, {"boto3": boto3_mock, "dotenv": Mock()}
+        ), patch.object(handlers, "json_handler", None, create=True):
+            sys.modules.pop("src.input_handlers.json_handler", None)
+            from src.input_handlers.json_handler import JsonInputHandler
+
+            case_path = Path(root) / "case.json"
+            case_path.write_text(json.dumps(manifest), encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()):
+                people = list(JsonInputHandler(str(case_path)).get_applicants())
+
+        self.assertEqual(
+            [(p.role, len(p.primary_docs), len(p.comparison_docs)) for p in people],
+            [("Applicant", 0, 1), ("CoApplicant1", 1, 1)],
+        )
+        self.assertEqual(
+            fake_client.downloads,
+            [
+                ("example-bucket", "demo/selfie.jpg"),
+                ("example-bucket", "demo/co-applicant-id.jpg"),
+                ("example-bucket", "demo/co-applicant-selfie.jpg"),
+            ],
+        )
+
     def test_get_applicants_preserves_manifest_order(self):
         repo_root = Path(__file__).resolve().parents[1]
         manifest = json.loads(
