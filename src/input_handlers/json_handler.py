@@ -34,11 +34,15 @@ class JsonInputHandler(BaseInputHandler):
                 raise JsonInputError(f"{field} must be an array")
         self.data = data
 
-        self.s3_client = self._init_s3_client()
+        
         # Create dataset folder structure
         self.base_dir = os.path.dirname(json_path)
         self.dataset_dir = os.path.join(self.base_dir, "dataset")
-        os.makedirs(self.dataset_dir, exist_ok=True)
+        try:
+            os.makedirs(self.dataset_dir, exist_ok=True)
+        except OSError as exc:
+            raise JsonInputError("dataset cache directory could not be created; a file named dataset may be in the way") from exc
+        self.s3_client = self._init_s3_client()
 
     def _init_s3_client(self):
         return boto3.client(
