@@ -1,3 +1,5 @@
+import contextlib
+import io
 import runpy
 import sys
 import tempfile
@@ -83,6 +85,39 @@ class DocumentExtractorPdfTest(unittest.TestCase):
                 )
                 with self.assertRaises(OSError):
                     next(images)
+
+
+    def test_conversion_failure_before_first_page_recovers_on_retry(self):
+        pdf2image = Mock()
+        pdf2image.convert_from_path = Mock(
+            side_effect=[OSError("synthetic conversion failure"), [FakePage(b"ok")]]
+        )
+        modules = {name: Mock() for name in PACKAGES}
+        modules["pdf2image"] = pdf2image
+
+        with patch.dict(sys.modules, modules):
+            extractor_class = runpy.run_path(
+                str(ROOT / "src" / "document_processor" / "extractor.py")
+            )["DocumentExtractor"]
+
+        with tempfile.TemporaryDirectory() as root:
+            pdf_path = Path(root) / "case.pdf"
+            pdf_path.touch()
+            output_dir = Path(root) / "extracted"
+            extractor = extractor_class(temp_dir=str(output_dir))
+
+            buffer = io.StringIO()
+            with contextlib.redirect_stdout(buffer):
+                first = list(extractor.extract_images(str(pdf_path)))
+            self.assertEqual(first, [])
+            self.assertEqual(list(output_dir.iterdir()), [])
+            self.assertIn("Error extracting from PDF", buffer.getvalue())
+
+            retry = list(extractor.extract_images(str(pdf_path)))
+            expected = output_dir / "case_page_1.jpg"
+            self.assertEqual(retry, [str(expected)])
+            self.assertEqual(expected.read_bytes(), b"ok")
+            self.assertEqual(sorted(p.name for p in output_dir.iterdir()), ["case_page_1.jpg"])
 
 
 if __name__ == "__main__":
