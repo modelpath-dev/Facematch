@@ -34,6 +34,11 @@ class JsonCacheIsolationTest(unittest.TestCase):
                     "key": "applicant",
                     "documents": [
                         {
+                            "file_path": "s3://example-bucket/a/blocked.jpg",
+                            "document_class": "id",
+                            "original_filename": "blocked.jpg",
+                        },
+                        {
                             "file_path": "s3://example-bucket/a/id.jpg",
                             "document_class": "id",
                             "original_filename": "id.jpg",
@@ -78,12 +83,19 @@ class JsonCacheIsolationTest(unittest.TestCase):
                 cached_path = dataset_dir / "applicant" / "primary" / "id.jpg"
                 cached_path.parent.mkdir(parents=True, exist_ok=True)
                 cached_path.write_text("cached", encoding="utf-8")
+                blocked_dir = cached_path.parent / "blocked.jpg"
+                blocked_dir.mkdir()
 
                 with contextlib.redirect_stdout(io.StringIO()):
                     people = {
                         person.role: person
                         for person in JsonInputHandler(str(manifest_path)).get_applicants()
                     }
+
+                self.assertTrue(
+                    blocked_dir.is_dir(),
+                    "Expected directory at blocked cache path to remain intact.",
+                )
 
                 self.assertEqual(
                     sorted(people),
