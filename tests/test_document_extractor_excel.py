@@ -53,6 +53,28 @@ class ExcelImageExtractionTest(unittest.TestCase):
                 for path in paths:
                     self.assertEqual(Path(path).read_bytes(), expected[Path(path).name])
 
+    def test_later_excel_write_failure_is_reported_and_can_be_retried(self):
+        extractor_class = self.load_extractor()
+        for suffix in (".xlsx", ".xlsm"):
+            with self.subTest(suffix=suffix), tempfile.TemporaryDirectory() as root:
+                book = Path(root) / f"case{suffix}"
+                with ZipFile(book, "w") as archive:
+                    archive.writestr("xl/media/one.png", b"first")
+                    archive.writestr("xl/media/two.jpg", b"second")
+
+                output = Path(root) / "out"
+                reader = extractor_class(temp_dir=str(output))
+                blocked = output / "case_two.jpg"
+                blocked.mkdir()
+                images = reader.extract_images(str(book))
+                self.assertEqual(Path(next(images)).read_bytes(), b"first")
+                with redirect_stdout(io.StringIO()), self.assertRaises(OSError):
+                    next(images)
+
+                blocked.rmdir()
+                retry = reader.extract_images(str(book))
+                self.assertEqual([Path(path).read_bytes() for path in retry], [b"first", b"second"])
+
     def test_broken_excel_workbook_does_not_prevent_next_extraction(self):
         extractor_class = self.load_extractor()
         with tempfile.TemporaryDirectory() as root:

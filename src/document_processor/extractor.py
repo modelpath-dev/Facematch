@@ -66,6 +66,7 @@ class DocumentExtractor:
         """
         Extract images from XLSX by treating it as a ZIP archive (more reliable for extracting all media).
         """
+        yielded = False
         try:
             base_name = os.path.splitext(os.path.basename(file_path))[0]
             with zipfile.ZipFile(file_path, 'r') as z:
@@ -84,6 +85,10 @@ class DocumentExtractor:
                     with open(out_path, 'wb') as f_out:
                         f_out.write(z.read(media))
 
+                    yielded = True
                     yield out_path
         except Exception as e:
             print(f"Error extracting from Excel {file_path}: {e}")
+            # Let the caller distinguish partial extraction from normal completion.
+            if yielded:
+                raise
