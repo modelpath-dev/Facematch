@@ -6,7 +6,7 @@ import sys
 def main():
     parser = argparse.ArgumentParser(description="Face Verification System")
     parser.add_argument('--mode', choices=['json', 'folder'], required=True, help="Input mode: 'json' or 'folder'")
-    parser.add_argument('--input', required=True, help="Path to input file (json) or directory (folder)")
+    parser.add_argument('--input', required=True, help="Folder mode: path to the case directory containing role folders (e.g. --input documents finds documents/applicant/primary/ and documents/applicant/compare_with/). JSON mode: path to a manifest file")
     parser.add_argument('--output', default='output.json', help="Path to output JSON file (default: %(default)s in the working directory; the parent directory must already exist)")
     
     args = parser.parse_args()

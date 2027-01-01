@@ -20,6 +20,10 @@ class HelpWithoutDependencies(unittest.TestCase):
         help_text = " ".join(result.stdout.split())
         self.assertIn("default: output.json in the working directory", help_text)
         self.assertIn("parent directory must already exist", help_text)
+        self.assertIn("Folder mode: path to the case directory containing role folders", help_text)
+        self.assertIn("--input documents finds documents/applicant/primary/", help_text)
+        self.assertIn("documents/applicant/compare_with/", help_text)
+        self.assertIn("JSON mode: path to a manifest file", help_text)
 
 
 if __name__ == "__main__":
