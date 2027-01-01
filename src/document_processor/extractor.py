@@ -45,15 +45,22 @@ class DocumentExtractor:
         try:
             # Convert PDF pages to images
             # We use 300 DPI for better face detection
+            yielded = False
             images = convert_from_path(file_path, dpi=300)
             base_name = os.path.splitext(os.path.basename(file_path))[0]
             
             for i, img in enumerate(images):
                 out_path = os.path.join(self.temp_dir, f"{base_name}_page_{i+1}.jpg")
                 img.save(out_path, 'JPEG')
+                yielded = True
                 yield out_path
         except Exception as e:
             print(f"Error extracting from PDF {file_path}: {e}")
+            if yielded:
+                # A later page failed: signal the error instead of ending
+                # iteration normally, so callers do not treat a partial
+                # document as complete.
+                raise
 
     def _extract_from_excel(self, file_path: str) -> Generator[str, None, None]:
         """
