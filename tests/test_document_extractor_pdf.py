@@ -57,5 +57,33 @@ class DocumentExtractorPdfTest(unittest.TestCase):
             )
 
 
+    def test_later_page_save_failure_raises_after_first_page(self):
+        pages = [FakePage(b"first"), FakePage(b"second")]
+        pages[1].save = Mock(side_effect=OSError("synthetic save failure"))
+        pdf2image = Mock()
+        pdf2image.convert_from_path = Mock(return_value=pages)
+        modules = {name: Mock() for name in PACKAGES}
+        modules["pdf2image"] = pdf2image
+
+        with patch.dict(sys.modules, modules):
+            extractor_class = runpy.run_path(
+                str(ROOT / "src" / "document_processor" / "extractor.py")
+            )["DocumentExtractor"]
+
+            with tempfile.TemporaryDirectory() as root:
+                pdf_path = Path(root) / "case.PDF"
+                pdf_path.touch()
+                output_dir = Path(root) / "extracted"
+                images = extractor_class(
+                    temp_dir=str(output_dir)
+                ).extract_images(str(pdf_path))
+
+                self.assertEqual(
+                    next(images), str(output_dir / "case_page_1.jpg")
+                )
+                with self.assertRaises(OSError):
+                    next(images)
+
+
 if __name__ == "__main__":
     unittest.main()
