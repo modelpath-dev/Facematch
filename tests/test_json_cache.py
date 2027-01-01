@@ -86,11 +86,18 @@ class JsonCacheIsolationTest(unittest.TestCase):
                 blocked_dir = cached_path.parent / "blocked.jpg"
                 blocked_dir.mkdir()
 
-                with contextlib.redirect_stdout(io.StringIO()):
+                stdout = io.StringIO()
+                with contextlib.redirect_stdout(stdout):
                     people = {
                         person.role: person
                         for person in JsonInputHandler(str(manifest_path)).get_applicants()
                     }
+
+                self.assertIn(
+                    "Skipping document because the cache entry is a directory.",
+                    stdout.getvalue(),
+                )
+                self.assertNotIn("blocked.jpg", stdout.getvalue())
 
                 self.assertTrue(
                     blocked_dir.is_dir(),
