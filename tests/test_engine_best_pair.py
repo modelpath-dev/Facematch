@@ -88,6 +88,34 @@ class EngineBestPairTest(unittest.TestCase):
         engine.analyzer.verify_embeddings.side_effect = verify_side_effect
         return engine
 
+    def test_report_preserves_verdict_when_distances_round_to_same_value(self):
+        case = Applicant(
+            "applicant",
+            [Document("ref", "primary")],
+            [Document("scan", "compare_with")],
+        )
+        for distance, similarity, verified in (
+            (0.59999, 0.40001, True),
+            (0.60001, 0.39999, False),
+        ):
+            with self.subTest(distance=distance):
+                result = {
+                    "distance": distance,
+                    "similarity": similarity,
+                    "verified": verified,
+                }
+                engine = self._make_engine(
+                    [{"embedding": "p"}], [{"embedding": "a"}], [result]
+                )
+                with redirect_stdout(io.StringIO()):
+                    report = engine.process_applicant(case)
+
+                row = report["comparisons"][0]
+                self.assertEqual(row["details"], "Comparison complete")
+                self.assertEqual(row["distance"], 0.6)
+                self.assertEqual(row["confidence"], 0.4)
+                self.assertIs(row["is_match"], verified)
+
     def test_report_accepts_negative_one_similarity(self):
         engine = self._make_engine(
             [{"embedding": "p"}],
