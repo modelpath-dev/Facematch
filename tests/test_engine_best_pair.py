@@ -350,8 +350,8 @@ class EngineBestPairTest(unittest.TestCase):
             "applicant",
             [Document("ref", "primary")],
             [
-                Document("first.jpg", "compare_with", original_filename="first.jpg"),
-                Document("second.jpg", "compare_with", original_filename="second.jpg"),
+                Document("cache/a.jpg", "compare_with", document_class="selfie", original_filename="first.jpg"),
+                Document("cache/b.jpg", "compare_with", document_class="portrait", original_filename="second.jpg"),
             ],
         )
         with redirect_stdout(io.StringIO()):
@@ -365,7 +365,9 @@ class EngineBestPairTest(unittest.TestCase):
         self.assertEqual(
             [
                 (
+                    row["file_path"],
                     row["filename"],
+                    row["document_class"],
                     row["is_match"],
                     row["confidence"],
                     row["distance"],
@@ -374,8 +376,8 @@ class EngineBestPairTest(unittest.TestCase):
                 for row in report["comparisons"]
             ],
             [
-                ("first.jpg", True, 0.9, 0.1, 90),
-                ("second.jpg", False, 0.2, 0.8, 180),
+                ("cache/a.jpg", "first.jpg", "selfie", True, 0.9, 0.1, 90),
+                ("cache/b.jpg", "second.jpg", "portrait", False, 0.2, 0.8, 180),
             ],
         )
 
