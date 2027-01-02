@@ -144,5 +144,38 @@ class ComparisonProcessingErrorTest(unittest.TestCase):
         engine.analyzer.verify_embeddings.assert_not_called()
 
 
+    def test_incomplete_primary_document_stops_verification(self):
+        engine = self.make_engine()
+
+        def broken_primary_pages():
+            yield "primary-page-1"
+            raise RuntimeError("synthetic failure on page two")
+
+        engine.extractor.extract_images.side_effect = [
+            broken_primary_pages(),
+            ["comparison-page"],
+        ]
+        engine.analyzer.get_face_embeddings.side_effect = [
+            [{"embedding": [1.0, 0.0]}],
+            [{"embedding": [1.0, 0.0], "rotation_angle": 0}],
+        ]
+        engine.analyzer.verify_embeddings.return_value = {
+            "similarity": 0.99,
+            "distance": 0.01,
+        }
+        case = Applicant(
+            "applicant",
+            primary_docs=[Document("id.pdf", "primary", "id.pdf")],
+            comparison_docs=[Document("other.jpg", "compare_with", "other.jpg")],
+        )
+
+        with self.assertRaisesRegex(RuntimeError, "synthetic failure on page two"):
+            engine.process_applicant(case)
+
+        self.assertEqual(engine.extractor.extract_images.call_count, 1)
+        self.assertEqual(engine.analyzer.get_face_embeddings.call_count, 1)
+        engine.analyzer.verify_embeddings.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()
