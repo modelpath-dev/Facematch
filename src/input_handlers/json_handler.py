@@ -56,7 +56,11 @@ class JsonInputHandler(BaseInputHandler):
             role: Role name (e.g., 'applicant', 'co-applicant')
             category: 'primary' or 'compare_with'
         """
-        parsed = urlparse(s3_url)
+        try:
+            parsed = urlparse(s3_url)
+        except ValueError:
+            print("Skipping document with malformed S3 URL.")
+            return None
         if parsed.scheme.lower() != "s3":
             print("Skipping document with non-S3 URL.")
             return None
