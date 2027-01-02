@@ -212,6 +212,41 @@ class ProcessingTest(unittest.TestCase):
         })
         self.engine.cleanup.assert_called_once_with()
 
+    def assert_duplicate_primary_applicants_fail(self):
+        manifest = self.folder / "case.json"
+        manifest.write_text(json.dumps({
+            "comparison_matrix": [
+                {"role": "Applicant", "primary": "id", "compare_with": []},
+            ],
+            "applicants": [
+                {"key": "applicant", "documents": []},
+                {"key": "Applicant", "documents": []},
+            ],
+        }))
+        self.engine.process_applicant.side_effect = lambda person: {
+            "role": person.role, "comparisons": [],
+        }
+
+        with self.assertRaises(SystemExit) as stopped:
+            self.run_manifest(manifest)
+
+        self.assertEqual(stopped.exception.code, 1)
+        self.assertIn("Only one primary applicant is allowed per report", self.stderr.getvalue())
+        self.assertNotIn("Traceback", self.stderr.getvalue())
+        self.assertNotIn("Processing complete", self.stdout.getvalue())
+        self.assertEqual(self.engine.process_applicant.call_count, 2)
+        self.engine.cleanup.assert_called_once_with()
+
+    def test_duplicate_primary_applicants_do_not_create_report(self):
+        self.assert_duplicate_primary_applicants_fail()
+        self.assertFalse(self.output.exists())
+
+    def test_duplicate_primary_applicants_preserve_previous_report(self):
+        previous = b'{"previous": true}\r\n'
+        self.output.write_bytes(previous)
+        self.assert_duplicate_primary_applicants_fail()
+        self.assertEqual(self.output.read_bytes(), previous)
+
     def assert_processing_fails(self):
         with self.assertRaises(SystemExit) as stopped:
             main()

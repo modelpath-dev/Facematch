@@ -100,6 +100,10 @@ def main():
         )
         sys.exit(1)
 
+    if len(applicant_results) > 1:
+        print("Error: Only one primary applicant is allowed per report.", file=sys.stderr)
+        sys.exit(1)
+
     output_data = {
         'status': 'success',
         'applicant': applicant_results[0] if applicant_results else None,
