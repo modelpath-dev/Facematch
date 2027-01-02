@@ -27,6 +27,12 @@ class JsonInputHandlerTest(unittest.TestCase):
         manifest = json.loads(
             (repo_root / "examples" / "manifest.json").read_text(encoding="utf-8")
         )
+        # A malformed S3 URL should be skipped without stopping the reader.
+        manifest["applicants"][0]["documents"].insert(0, {
+                "document_class": "id",
+            "file_path": "s3://[example-bucket/demo/bad-marker.jpg",
+            "original_filename": "bad-marker.jpg",
+        })
         # Non-object comparison_matrix entries should be skipped without stopping the reader.
         manifest["comparison_matrix"].insert(1, None)
         manifest["comparison_matrix"].insert(2, "invalid")
@@ -126,6 +132,8 @@ class JsonInputHandlerTest(unittest.TestCase):
         self.assertNotIn("extra.jpg", output.getvalue())
         self.assertIn("Skipping document with no filename.", output.getvalue())
         self.assertNotIn("private-marker-xyz", output.getvalue())
+        self.assertIn("Skipping document with malformed S3 URL.", output.getvalue())
+        self.assertNotIn("bad-marker", output.getvalue())
 
         self.assertEqual(sorted(people), ["Applicant", "CoApplicant1"])
 
